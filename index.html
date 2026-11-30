@@ -20,7 +20,6 @@
   <meta name="twitter:title" content="Thesauri Obliti — Forgotten treasures">
   <meta name="twitter:description" content="Forgotten older fantasy, science fiction, and gothic books, newly edited, with new forewords and covers.">
   <meta name="twitter:image" content="https://thesauriobliti.com/images/og.jpg">
-  <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="icon" href="favicon.ico" sizes="any">
   <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -41,7 +40,10 @@
 <body>
   <a class="skip" href="#library">Skip to the library</a>
   <header class="site-header">
-    <img class="logo" src="images/logo.svg" width="610" height="200" alt="Thesauri Obliti">
+    <picture class="logo-frame">
+      <source type="image/webp" srcset="images/logo.webp 400w, images/logo-2x.webp 817w" sizes="(max-width: 720px) 78vw, 22.5rem">
+      <img class="logo" src="images/logo.png" srcset="images/logo.png 400w, images/logo-2x.png 817w" sizes="(max-width: 720px) 78vw, 22.5rem" width="817" height="268" alt="Thesauri Obliti">
+    </picture>
   </header>
   <main>
     <section class="intro" aria-labelledby="tagline">

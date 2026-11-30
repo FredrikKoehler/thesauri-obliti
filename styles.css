@@ -87,8 +87,14 @@ img {
   text-align: center;
 }
 
-.logo {
+.logo-frame {
+  display: inline-block;
   width: min(22.5rem, 78vw);
+}
+
+.logo {
+  display: block;
+  width: 100%;
   height: auto;
 }
 
