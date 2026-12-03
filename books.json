@@ -1,6 +1,7 @@
 [
   {
     "title": "After London",
+    "slug": "after-london",
     "subtitle": "or, Wild England",
     "author": "Richard Jefferies",
     "year": 1885,
@@ -12,6 +13,7 @@
   },
   {
     "title": "A Strange Manuscript",
+    "slug": "strange-manuscript",
     "subtitle": "Found in a Copper Cylinder",
     "author": "James De Mille",
     "year": 1888,
@@ -23,6 +25,7 @@
   },
   {
     "title": "Lilith",
+    "slug": "lilith",
     "subtitle": "A Romance",
     "author": "George MacDonald",
     "year": 1895,
@@ -34,6 +37,7 @@
   },
   {
     "title": "Oxygen och Aromasia",
+    "slug": "oxygen-och-aromasia",
     "subtitle": "Bilder från år 2378",
     "author": "Claës Lundin",
     "year": 1878,
@@ -46,6 +50,7 @@
   },
   {
     "title": "The Marvellous Land of Snergs",
+    "slug": "marvellous-land-of-snergs",
     "subtitle": "With the original illustrations by George Morrow",
     "author": "E. A. Wyke-Smith",
     "year": 1927,
@@ -59,6 +64,7 @@
   },
   {
     "title": "Länge, länge, sedan …",
+    "slug": "lange-lange-sedan",
     "subtitle": "Sagor",
     "author": "Anna Wahlenberg",
     "year": 1903,

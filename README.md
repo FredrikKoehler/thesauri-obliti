@@ -17,7 +17,7 @@ Then visit `http://localhost:8000`.
 ## Add a book
 
 1. Export a cover about **800 pixels wide** (anywhere from 600 to 900 is fine), as both JPG and WebP, and put the files in `images/`. The painting on the current cover is `images/after-london.jpg` (840×1260) and `images/after-london.webp`.
-2. Add an object to the array in `books.json`. The page lists books in that order. Books with the same `series` are grouped under that heading. A `part` adds a label inside the series, including when the part has only one book. Leave both out for the main list, which stays under The Library with no series name.
+2. Add an object to the array in `books.json`. The page lists books in that order. Books with the same `series` are grouped under that heading. A `part` adds a label inside the series, including when the part has only one book. Leave both out for the main list, which stays under The Library with no series name. Give the book a `slug` so it has a stable link.
 3. Commit and push to `main`. GitHub Pages will publish the change. Nothing else has to be rebuilt.
 
 A cover can be resized with ImageMagick:
@@ -31,7 +31,8 @@ magick original.png -resize 840x -strip -quality 78 images/my-book.webp
 
 | Field | Required | What to put |
 | --- | --- | --- |
-| `title` | yes | The title, as it should read on the page. |
+| `title` | yes | The title, as it should read on the page. The title is also the link to that book. |
+| `slug` | yes | Stable id for the permalink. Lowercase letters, numbers, and hyphens only, such as `lilith`. The link is `/#lilith`, for example `https://thesauriobliti.com/#lilith`. Use the cover filename without its extension (`images/lilith.jpg` → `lilith`). It must be unique. Do not derive it from the title, and do not change it when the title is edited, or a link already shared will miss. |
 | `subtitle` | no | Shown in italics under the title. Leave it out if the book has none. |
 | `author` | yes | The author’s name. |
 | `year` | yes | Year of first publication, as a number. |
@@ -48,6 +49,7 @@ Example:
 ```json
 {
   "title": "After London",
+  "slug": "after-london",
   "subtitle": "or, Wild England",
   "author": "Richard Jefferies",
   "year": 1885,
@@ -60,6 +62,8 @@ Example:
 ```
 
 When the book has a product page, replace `amazon` with the real link, for example `"https://www.amazon.com/dp/XXXXXXXXXX"`. The card then shows a **Buy on Amazon** button instead of “Coming soon”.
+
+Opening `https://thesauriobliti.com/#after-london` scrolls to that book. A fragment that matches no slug does not change the library.
 
 ### Italics and paragraphs
 

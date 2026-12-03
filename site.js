@@ -9,6 +9,10 @@
   var booksEl = document.getElementById("books");
   if (!booksEl) return;
 
+  /* The fragment is read before any book exists, so the browser cannot scroll
+     to it yet. Keep that scroll ourselves until the book has been rendered. */
+  var anchorY = null;
+
   booksEl.setAttribute("aria-busy", "true");
   booksEl.textContent = "";
   var loading = document.createElement("p");
@@ -31,6 +35,12 @@
         return;
       }
       renderLibrary(books);
+      placeLinkedBook(true);
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(function () {
+          placeLinkedBook(false);
+        });
+      }
     })
     .catch(function () {
       booksEl.textContent = "";
@@ -43,7 +53,20 @@
       booksEl.removeAttribute("aria-busy");
     });
 
+  window.addEventListener("hashchange", function () {
+    placeLinkedBook(true);
+  });
+  window.addEventListener("popstate", function () {
+    placeLinkedBook(true);
+  });
+  window.addEventListener("load", function () {
+    placeLinkedBook(false);
+  });
+
+  var usedSlugs = Object.create(null);
+
   function renderLibrary(books) {
+    usedSlugs = Object.create(null);
     var groups = [];
     books.forEach(function (book) {
       var series = book.series ? String(book.series).trim() : "";
@@ -111,6 +134,8 @@
   function renderBook(book, isFirst, headingLevel) {
     var article = document.createElement("article");
     article.className = "book";
+    var slug = claimSlug(book);
+    if (slug) article.id = slug;
 
     var figure = document.createElement("figure");
     if (book.cover) {
@@ -137,7 +162,23 @@
     body.className = "book-body";
 
     var title = document.createElement(headingLevel || "h3");
-    title.textContent = book.title || "Untitled";
+    var titleText = book.title || "Untitled";
+    if (slug) {
+      var link = document.createElement("a");
+      link.className = "permalink";
+      link.href = "#" + slug;
+      link.textContent = titleText;
+      link.addEventListener("click", function (event) {
+        if (event.defaultPrevented || event.button !== 0) return;
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        if (window.location.hash !== link.hash) history.pushState(null, "", link.hash);
+        placeLinkedBook(true, true);
+      });
+      title.appendChild(link);
+    } else {
+      title.textContent = titleText;
+    }
     body.appendChild(title);
 
     if (book.subtitle) {
@@ -188,6 +229,95 @@
     body.appendChild(buyOrSoon(book));
     article.appendChild(body);
     return article;
+  }
+
+  /* Explicit slug from books.json. Not derived from the title. */
+  function claimSlug(book) {
+    var slug = book.slug == null ? "" : String(book.slug).trim();
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) return "";
+    if (usedSlugs[slug] || document.getElementById(slug)) return "";
+    usedSlugs[slug] = true;
+    return slug;
+  }
+
+  function hashId() {
+    var raw = window.location.hash;
+    if (raw.length < 2) return "";
+    try {
+      return decodeURIComponent(raw.slice(1));
+    } catch (err) {
+      return "";
+    }
+  }
+
+  function bookFromHash() {
+    var id = hashId();
+    if (!id) return null;
+    var el = document.getElementById(id);
+    if (!el || !el.classList.contains("book")) return null;
+    return el;
+  }
+
+  function markLinkedBook() {
+    var marked = document.querySelectorAll(".book.is-linked");
+    for (var i = 0; i < marked.length; i++) {
+      marked[i].classList.remove("is-linked");
+      marked[i].removeAttribute("aria-current");
+    }
+    var el = bookFromHash();
+    if (el) {
+      el.classList.add("is-linked");
+      el.setAttribute("aria-current", "true");
+    }
+    return el;
+  }
+
+  /* The series or part label sits directly above its first book. Scrolling
+     only the book slices that label. Land on the label when nothing else is
+     between it and the book. */
+  function scrollAnchor(book) {
+    var node = book;
+    var anchor = book;
+    while (node) {
+      var previous = node.previousElementSibling;
+      if (previous && (previous.classList.contains("series-heading") || previous.classList.contains("part-heading"))) {
+        anchor = previous;
+        node = previous;
+        continue;
+      }
+      var parent = node.parentElement;
+      if (!parent || parent.id === "books") break;
+      if ((parent.classList.contains("part") || parent.classList.contains("series")) && parent.firstElementChild === node) {
+        node = parent;
+        continue;
+      }
+      break;
+    }
+    return anchor;
+  }
+
+  /* force is the first placement, before the reader has a scroll position.
+     Later calls (fonts, load) only correct that placement, and only if the
+     page is still resting on it. An unknown fragment does nothing.
+     smooth follows the page’s own scroll setting, including reduced motion. */
+  function placeLinkedBook(force, smooth) {
+    var el = markLinkedBook();
+    if (!el) return;
+    var anchor = scrollAnchor(el);
+    window.requestAnimationFrame(function () {
+      window.requestAnimationFrame(function () {
+        if (!el.isConnected || bookFromHash() !== el) return;
+        if (!force && anchorY === null) return;
+        if (!force && Math.abs(window.scrollY - anchorY) > 48) return;
+        var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        var root = document.documentElement;
+        var previous = root.style.scrollBehavior;
+        if (!smooth || reduce) root.style.scrollBehavior = "auto";
+        anchor.scrollIntoView({ block: "start" });
+        if (!smooth || reduce) root.style.scrollBehavior = previous;
+        anchorY = window.scrollY;
+      });
+    });
   }
 
   function coverAlt(book) {
