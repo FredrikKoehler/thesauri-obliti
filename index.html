@@ -62,5 +62,45 @@
     <p>© <span id="year">2026</span> Thesauri Obliti</p>
   </footer>
   <script src="site.js"></script>
+  <script>
+    /* Count the page, and hash permalinks such as /#lilith.
+       GoatCounter's default path drops the hash. The path below is the one
+       in its SPA docs. The library changes that hash with pushState, which
+       does not fire hashchange, so follow that too. */
+    (function () {
+      function pagePath() {
+        return location.pathname + location.search + location.hash;
+      }
+
+      window.goatcounter = {path: pagePath};
+
+      var last = pagePath();
+
+      function countHash() {
+        var next = pagePath();
+        if (next === last) return;
+        var gc = window.goatcounter;
+        if (!gc || typeof gc.count !== "function") return;
+        try {
+          gc.count({path: next});
+          last = next;
+        } catch (err) {}
+      }
+
+      window.addEventListener("hashchange", countHash);
+      window.addEventListener("popstate", countHash);
+
+      var pushState = history.pushState;
+      if (typeof pushState === "function") {
+        history.pushState = function () {
+          var result = pushState.apply(this, arguments);
+          countHash();
+          return result;
+        };
+      }
+    })();
+  </script>
+  <script data-goatcounter="https://thesauriobliti.goatcounter.com/count"
+          async src="https://gc.zgo.at/count.js"></script>
 </body>
 </html>
