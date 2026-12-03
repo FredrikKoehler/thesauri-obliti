@@ -192,6 +192,11 @@ img {
   color: var(--navy);
 }
 
+.series-heading,
+.part-heading {
+  scroll-margin-top: 1.5rem;
+}
+
 .book {
   display: grid;
   grid-template-columns: minmax(0, 15.25rem) minmax(0, 1fr);
@@ -199,6 +204,16 @@ img {
   align-items: start;
   padding: 2.6rem 0 2.4rem;
   border-top: 1px solid var(--rule);
+  scroll-margin-top: 1.5rem;
+}
+
+/* :target is not applied when the book is rendered after the fragment is read,
+   so the linked book is also marked in script. */
+.book:target,
+.book.is-linked {
+  border-top-color: var(--navy);
+  background-color: rgba(28, 25, 20, 0.045);
+  box-shadow: inset 0 1px 0 var(--navy);
 }
 
 .books > .book:last-child,
@@ -231,6 +246,26 @@ img {
   letter-spacing: 0.012em;
   color: var(--navy);
   text-wrap: balance;
+}
+
+.permalink,
+.permalink:visited,
+.permalink:hover,
+.permalink:active {
+  color: inherit;
+  text-decoration: none;
+}
+
+.permalink:hover,
+.permalink:focus-visible {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.16em;
+}
+
+.permalink:focus-visible {
+  outline: 2px solid var(--navy);
+  outline-offset: 3px;
 }
 
 .subtitle {
