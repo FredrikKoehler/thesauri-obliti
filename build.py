@@ -455,6 +455,7 @@ def render_llms(books: list[dict]) -> str:
         "## Catalog",
         "",
         "- [Home](/): Every book, in the HTML of the homepage.",
+        "- [About](/about/): The imprint, in the publisher's own words.",
         "- [books.json](/books.json): The same catalog as JSON.",
         "",
         "## Books",
@@ -517,6 +518,8 @@ def verify(html: str, llms: str, books: list[dict]) -> None:
         raise SystemExit("The permalink counter was removed from index.html")
     if 'href="books.json"' not in html:
         raise SystemExit("index.html does not link to books.json")
+    if '<a href="about/">About</a>' not in html:
+        raise SystemExit("index.html is missing the footer About link")
 
     articles = article_html(html)
     if len(articles) != len(books):
@@ -686,6 +689,8 @@ def verify(html: str, llms: str, books: list[dict]) -> None:
             pass
     if "books.json" not in llms:
         raise SystemExit("llms.txt does not point at books.json")
+    if "/about/" not in llms:
+        raise SystemExit("llms.txt does not point at the About page")
     if re.search(r"\bISBN\b\s*[:#]?\s*\d", llms):
         raise SystemExit("llms.txt contains an ISBN")
     if not amazon_url_any(books) and re.search(r"https?://[^)\s]*amazon", llms, re.I):
@@ -697,6 +702,7 @@ def verify(html: str, llms: str, books: list[dict]) -> None:
     sitemap = (ROOT / "sitemap.xml").read_text(encoding="utf-8")
     for loc in (
         "https://thesauriobliti.com/",
+        "https://thesauriobliti.com/about/",
         "https://thesauriobliti.com/books.json",
         "https://thesauriobliti.com/llms.txt",
     ):

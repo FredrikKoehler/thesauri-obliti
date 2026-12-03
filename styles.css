@@ -388,6 +388,47 @@ img {
   outline-offset: 3px;
 }
 
+.logo-link {
+  display: inline-block;
+  line-height: 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.logo-link:focus-visible {
+  outline: 2px solid var(--navy);
+  outline-offset: 4px;
+}
+
+.about {
+  max-width: 38rem;
+  margin: 0 auto;
+  padding: 1.85rem 1.5rem 3.4rem;
+}
+
+.about h1 {
+  margin: 0 0 1.25rem;
+  font-family: var(--display);
+  font-weight: 500;
+  font-style: italic;
+  font-size: clamp(2.65rem, 5.5vw, 3.85rem);
+  line-height: 1.02;
+  letter-spacing: 0.005em;
+  color: var(--navy);
+  text-align: center;
+  text-wrap: balance;
+}
+
+.about p {
+  margin: 0 0 0.85rem;
+  font-size: 1.2rem;
+  line-height: 1.55;
+}
+
+.about p:last-child {
+  margin-bottom: 0;
+}
+
 @media (max-width: 720px) {
   .site-header {
     padding: 2.2rem 1.25rem 0;
@@ -421,6 +462,14 @@ img {
 
   .site-footer {
     padding: 0.25rem 1.25rem 2.5rem;
+  }
+
+  .about {
+    padding: 1.4rem 1.25rem 2.4rem;
+  }
+
+  .about p {
+    font-size: 1.15rem;
   }
 }
 
