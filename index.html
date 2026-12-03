@@ -6,6 +6,7 @@
   <title>Thesauri Obliti — Forgotten treasures</title>
   <meta name="description" content="Thesauri Obliti publishes forgotten older fantasy, science fiction, and gothic books, newly edited for readability, with new forewords and covers. Print-on-demand.">
   <link rel="canonical" href="https://thesauriobliti.com/">
+  <link rel="describedby" href="llms.txt" type="text/plain" title="Description of the imprint and the catalog">
   <meta name="theme-color" content="#101B38">
   <meta property="og:site_name" content="Thesauri Obliti">
   <meta property="og:title" content="Thesauri Obliti — Forgotten treasures">
@@ -27,15 +28,299 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=EB+Garamond:ital,wght@0,400;0,500;1,400;1,500&family=Source+Sans+3:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
+  <!-- books-ld:start -->
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
-    "@type": "Organization",
-    "name": "Thesauri Obliti",
-    "url": "https://thesauriobliti.com/",
-    "description": "A small imprint for forgotten older fantasy, science fiction, and gothic books, newly edited, with new forewords and covers."
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": "https://thesauriobliti.com/#organization",
+        "name": "Thesauri Obliti",
+        "url": "https://thesauriobliti.com/",
+        "description": "A small imprint for forgotten older fantasy, science fiction, and gothic books, newly edited, with new forewords and covers."
+      },
+      {
+        "@type": "WebPage",
+        "@id": "https://thesauriobliti.com/",
+        "url": "https://thesauriobliti.com/",
+        "name": "Thesauri Obliti — Forgotten treasures",
+        "description": "Thesauri Obliti publishes forgotten older fantasy, science fiction, and gothic books, newly edited for readability, with new forewords and covers. Print-on-demand.",
+        "inLanguage": "en",
+        "publisher": {
+          "@id": "https://thesauriobliti.com/#organization"
+        },
+        "mainEntity": {
+          "@id": "https://thesauriobliti.com/#library"
+        }
+      },
+      {
+        "@type": "ItemList",
+        "@id": "https://thesauriobliti.com/#library",
+        "name": "The Library",
+        "numberOfItems": 6,
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "After London",
+            "item": {
+              "@id": "https://thesauriobliti.com/#after-london"
+            }
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "A Strange Manuscript",
+            "item": {
+              "@id": "https://thesauriobliti.com/#strange-manuscript"
+            }
+          },
+          {
+            "@type": "ListItem",
+            "position": 3,
+            "name": "Lilith",
+            "item": {
+              "@id": "https://thesauriobliti.com/#lilith"
+            }
+          },
+          {
+            "@type": "ListItem",
+            "position": 4,
+            "name": "Oxygen och Aromasia",
+            "item": {
+              "@id": "https://thesauriobliti.com/#oxygen-och-aromasia"
+            }
+          },
+          {
+            "@type": "ListItem",
+            "position": 5,
+            "name": "The Marvellous Land of Snergs",
+            "item": {
+              "@id": "https://thesauriobliti.com/#marvellous-land-of-snergs"
+            }
+          },
+          {
+            "@type": "ListItem",
+            "position": 6,
+            "name": "Länge, länge, sedan …",
+            "item": {
+              "@id": "https://thesauriobliti.com/#lange-lange-sedan"
+            }
+          }
+        ]
+      },
+      {
+        "@type": "Book",
+        "@id": "https://thesauriobliti.com/#after-london",
+        "name": "After London",
+        "url": "https://thesauriobliti.com/#after-london",
+        "author": {
+          "@type": "Person",
+          "name": "Richard Jefferies"
+        },
+        "inLanguage": "en",
+        "publisher": {
+          "@type": "Organization",
+          "@id": "https://thesauriobliti.com/#organization",
+          "name": "Thesauri Obliti",
+          "url": "https://thesauriobliti.com/"
+        },
+        "alternateName": "After London; or, Wild England",
+        "image": "https://thesauriobliti.com/images/after-london.jpg",
+        "description": "England has gone back to the wild.\n\nThe fields are no longer fields. Forests have taken the roads, and a great lake now lies across the heart of the country. Of the cities only rumour remains. Those who still live in this remade England hunt, feud, and travel by water, among half-remembered laws and the wreck of a civilisation they can no longer explain.\n\nWritten in 1885 by the naturalist Richard Jefferies, After London is one of the first — and still one of the most persuasive — novels to ask what the land would do if we were gone. It is a pastoral apocalypse told with a field-naturalist’s patience: not a catalogue of ruins, but a vision of the world beginning again.\n\nA Thesauri Obliti edition, with a new foreword.",
+        "exampleOfWork": {
+          "@type": "Book",
+          "name": "After London; or, Wild England",
+          "author": {
+            "@type": "Person",
+            "name": "Richard Jefferies"
+          },
+          "inLanguage": "en",
+          "datePublished": "1885"
+        }
+      },
+      {
+        "@type": "Book",
+        "@id": "https://thesauriobliti.com/#strange-manuscript",
+        "name": "A Strange Manuscript",
+        "url": "https://thesauriobliti.com/#strange-manuscript",
+        "author": {
+          "@type": "Person",
+          "name": "James De Mille"
+        },
+        "inLanguage": "en",
+        "publisher": {
+          "@type": "Organization",
+          "@id": "https://thesauriobliti.com/#organization",
+          "name": "Thesauri Obliti",
+          "url": "https://thesauriobliti.com/"
+        },
+        "alternateName": "A Strange Manuscript Found in a Copper Cylinder",
+        "image": "https://thesauriobliti.com/images/strange-manuscript.jpg",
+        "description": "A sealed copper cylinder, found drifting off Madeira. Inside, the last testament of a lost English sailor.\n\nSwept south through the Antarctic ice, Adam More passes between volcanoes and under a mountain wall into a warm, hidden land at the bottom of the world. Its people, the Kosekin, are gentle, courteous and generous. They also worship darkness, long for poverty, and believe that the greatest gift one person can give another is death.\n\nPublished anonymously in 1888, eight years after its author died, James De Mille's extraordinary novel is at once a lost-world adventure to rival Rider Haggard and a satire worthy of Swift: a world turned inside out, read aloud by four comfortable gentlemen on a yacht who never quite grasp what they are hearing.\n\nA Thesauri Obliti edition, with a new foreword.",
+        "exampleOfWork": {
+          "@type": "Book",
+          "name": "A Strange Manuscript Found in a Copper Cylinder",
+          "author": {
+            "@type": "Person",
+            "name": "James De Mille"
+          },
+          "inLanguage": "en",
+          "datePublished": "1888"
+        }
+      },
+      {
+        "@type": "Book",
+        "@id": "https://thesauriobliti.com/#lilith",
+        "name": "Lilith",
+        "url": "https://thesauriobliti.com/#lilith",
+        "author": {
+          "@type": "Person",
+          "name": "George MacDonald"
+        },
+        "inLanguage": "en",
+        "publisher": {
+          "@type": "Organization",
+          "@id": "https://thesauriobliti.com/#organization",
+          "name": "Thesauri Obliti",
+          "url": "https://thesauriobliti.com/"
+        },
+        "alternateName": "Lilith: A Romance",
+        "image": "https://thesauriobliti.com/images/lilith.jpg",
+        "description": "Behind an old mirror in a garret lies a world of the dead and the not-yet-born.\n\nMr. Vane follows a mysterious librarian who is also a raven into the region of the seven dimensions. There he finds dancing skeletons, a dry land whose rivers have vanished, a tribe of children who never grow up, and the city of Bulika, ruled by a princess as beautiful as she is terrible. She is Lilith, Adam's first wife in ancient legend, and she has set herself against everything that made her.\n\nPublished in 1895, when George MacDonald was seventy, Lilith is his darkest and most visionary work. It was the book that C. S. Lewis revered, and W. H. Auden judged it \"equal if not superior to the best of Poe\". It is a dream of death, evil and waking.\n\nA Thesauri Obliti edition, with a new foreword.",
+        "exampleOfWork": {
+          "@type": "Book",
+          "name": "Lilith: A Romance",
+          "author": {
+            "@type": "Person",
+            "name": "George MacDonald"
+          },
+          "inLanguage": "en",
+          "datePublished": "1895"
+        }
+      },
+      {
+        "@type": "Book",
+        "@id": "https://thesauriobliti.com/#oxygen-och-aromasia",
+        "name": "Oxygen och Aromasia",
+        "url": "https://thesauriobliti.com/#oxygen-och-aromasia",
+        "author": {
+          "@type": "Person",
+          "name": "Claës Lundin"
+        },
+        "inLanguage": "sv",
+        "publisher": {
+          "@type": "Organization",
+          "@id": "https://thesauriobliti.com/#organization",
+          "name": "Thesauri Obliti",
+          "url": "https://thesauriobliti.com/"
+        },
+        "alternateName": "Oxygen och Aromasia. Bilder från år 2378",
+        "image": "https://thesauriobliti.com/images/oxygen-och-aromasia.jpg",
+        "isPartOf": {
+          "@type": "BookSeries",
+          "name": "Svenska samlingen"
+        },
+        "description": "År 2378 susar Stockholm av luftvelocipeder. Husen är femton våningar höga, riksdagstalen säljs på bleckdosor, och Aromasia spelar på ett luktklaver så att hela salen gråter av väldoft.\n\nHennes beundrare Oxygen är väderfabrikant och ingenjör, och han vill vinna henne med en vilja-tvingande maskin. Aromasia har andra planer. Från Stockholm till Göteborg och Köpenhamn, genom hjärnorgel, osynliga kroppar och en tunnel genom jorden, följer vi ett kärlekspar vars tid är uppfinningarnas, men vars problem är mycket mänskliga.\n\nClaës Lundins Oxygen och Aromasia (1878) räknas ofta som den första moderna svenska science fiction-romanen: en munter, skarpögd och förvånansvärt modern satir över sin egen tid, förklädd till framtidsskildring. Här i en ny, vårdad utgåva med original stavning och nytt förord.\n\nEn utgåva i serien Svenska samlingen.",
+        "exampleOfWork": {
+          "@type": "Book",
+          "name": "Oxygen och Aromasia. Bilder från år 2378",
+          "author": {
+            "@type": "Person",
+            "name": "Claës Lundin"
+          },
+          "inLanguage": "sv",
+          "datePublished": "1878"
+        }
+      },
+      {
+        "@type": "Book",
+        "@id": "https://thesauriobliti.com/#marvellous-land-of-snergs",
+        "name": "The Marvellous Land of Snergs",
+        "url": "https://thesauriobliti.com/#marvellous-land-of-snergs",
+        "author": {
+          "@type": "Person",
+          "name": "E. A. Wyke-Smith"
+        },
+        "inLanguage": "en",
+        "publisher": {
+          "@type": "Organization",
+          "@id": "https://thesauriobliti.com/#organization",
+          "name": "Thesauri Obliti",
+          "url": "https://thesauriobliti.com/"
+        },
+        "illustrator": {
+          "@type": "Person",
+          "name": "George Morrow"
+        },
+        "image": "https://thesauriobliti.com/images/marvellous-land-of-snergs.jpg",
+        "isPartOf": {
+          "@type": "BookSeries",
+          "name": "Thesauri Obliti Junior"
+        },
+        "description": "Beyond the baffling winds lies Watkyns Bay, home to nearly five hundred rescued children, the crew of the Flying Dutchman and the Snergs: a people \"only slightly taller than the average table\", strong, cheerful and very fond of feasts.\n\nWhen Sylvia and Joe run away, their only companion is Gorbo, the biggest fool even among the Snergs. Together they cross the forbidden river into a land of twisted trees, a reformed (but hungry) ogre, a wicked witch, a bad-tempered king, a jester and a soft-headed knight.\n\nFirst published in 1927, The Marvellous Land of Snergs was a favourite in the Tolkien household. Tolkien later called it \"probably an unconscious source-book! for the Hobbits\". This edition includes all fifty of George Morrow's original illustrations, reproduced from new high-resolution scans.\n\nA Thesauri Obliti Junior edition, with a new foreword.",
+        "exampleOfWork": {
+          "@type": "Book",
+          "name": "The Marvellous Land of Snergs",
+          "author": {
+            "@type": "Person",
+            "name": "E. A. Wyke-Smith"
+          },
+          "inLanguage": "en",
+          "datePublished": "1927",
+          "illustrator": {
+            "@type": "Person",
+            "name": "George Morrow"
+          }
+        }
+      },
+      {
+        "@type": "Book",
+        "@id": "https://thesauriobliti.com/#lange-lange-sedan",
+        "name": "Länge, länge, sedan …",
+        "url": "https://thesauriobliti.com/#lange-lange-sedan",
+        "author": {
+          "@type": "Person",
+          "name": "Anna Wahlenberg"
+        },
+        "inLanguage": "sv",
+        "publisher": {
+          "@type": "Organization",
+          "@id": "https://thesauriobliti.com/#organization",
+          "name": "Thesauri Obliti",
+          "url": "https://thesauriobliti.com/"
+        },
+        "alternateName": "Länge, länge, sedan … Sagor",
+        "illustrator": {
+          "@type": "Person",
+          "name": "John Bauer"
+        },
+        "image": "https://thesauriobliti.com/images/lange-lange-sedan.jpg",
+        "isPartOf": {
+          "@type": "BookSeries",
+          "name": "Thesauri Obliti Junior"
+        },
+        "description": "Det var en gång en gosse som sprang efter en skata med en nypa salt. Det var en gång en kung som kom hem från korstågen så ärrad att hans eget folk inte kände igen honom. Det var en gång en höna som ville bo bland människor och inte bland fä.\n\nLänge, länge, sedan … (1903) samlar tretton av Anna Wahlenbergs bästa sagor: om älvor och Näcken, trollgubbar och snåla herrgårdsfruar, fyra tanter som heter Tripp, Trapp, Snipp och Snapp, och en stenåker som blev en juvelåker. De är lugna, roliga och en smula elaka, gjorda för att läsas högt.\n\nBoken kom ut med teckningar av John Bauer, och här finns alla hans tjugosex bildplåtar på sina ursprungliga platser, tillsammans med originalets friser och versaler.\n\nSå vitt vi har kunnat se har samlingen inte funnits i handeln som sammanhållen bok på länge. Nu kommer den tillbaka, med ett nytt förord.\n\nEn utgåva i Thesauri Obliti Junior, den svenska delen.",
+        "exampleOfWork": {
+          "@type": "Book",
+          "name": "Länge, länge, sedan … Sagor",
+          "author": {
+            "@type": "Person",
+            "name": "Anna Wahlenberg"
+          },
+          "inLanguage": "sv",
+          "datePublished": "1903",
+          "illustrator": {
+            "@type": "Person",
+            "name": "John Bauer"
+          }
+        }
+      }
+    ]
   }
   </script>
+  <!-- books-ld:end -->
 </head>
 <body>
   <a class="skip" href="#library">Skip to the library</a>
@@ -52,14 +337,153 @@
     </section>
     <section class="library" id="library" aria-labelledby="library-heading">
       <h2 id="library-heading">The Library</h2>
-      <div id="books" class="books" aria-live="polite"></div>
-      <noscript>
-        <p class="status">The library is kept in books.json and needs JavaScript to display.</p>
-      </noscript>
+      <!-- Generated from books.json. Run python3 build.py. Do not edit between the markers. -->
+      <div id="books" class="books">
+        <!-- catalog:start -->
+        <article class="book" id="after-london">
+          <figure>
+            <picture>
+              <source type="image/webp" srcset="images/after-london.webp">
+              <img src="images/after-london.jpg" alt="Cover of After London: a sunset over a wide lake, with a small boat, willows, and reeds." width="840" height="1260" fetchpriority="high" decoding="async">
+            </picture>
+          </figure>
+          <div class="book-body">
+            <h3><a class="permalink" href="#after-london">After London</a></h3>
+            <p class="subtitle">or, Wild England</p>
+            <p class="full-title visually-hidden">After London; or, Wild England</p>
+            <p class="byline"><span class="author">Richard Jefferies</span><span class="sep" aria-hidden="true">·</span><span class="year">1885</span></p>
+            <div class="blurb">
+              <p>England has gone back to the wild.</p>
+              <p>The fields are no longer fields. Forests have taken the roads, and a great lake now lies across the heart of the country. Of the cities only rumour remains. Those who still live in this remade England hunt, feud, and travel by water, among half-remembered laws and the wreck of a civilisation they can no longer explain.</p>
+              <p>Written in 1885 by the naturalist Richard Jefferies, <em>After London</em> is one of the first — and still one of the most persuasive — novels to ask what the land would do if we were gone. It is a pastoral apocalypse told with a field-naturalist’s patience: not a catalogue of ruins, but a vision of the world beginning again.</p>
+              <p>A Thesauri Obliti edition, with a new foreword.</p>
+            </div>
+            <p class="soon">Coming soon</p>
+          </div>
+        </article>
+        <article class="book" id="strange-manuscript">
+          <figure>
+            <picture>
+              <source type="image/webp" srcset="images/strange-manuscript.webp">
+              <img src="images/strange-manuscript.jpg" alt="a becalmed sailing yacht and four small paper boats (red, green, yellow, white) on still water, with a dark copper cylinder floating nearby." width="840" height="1260" decoding="async">
+            </picture>
+          </figure>
+          <div class="book-body">
+            <h3><a class="permalink" href="#strange-manuscript">A Strange Manuscript</a></h3>
+            <p class="subtitle">Found in a Copper Cylinder</p>
+            <p class="full-title visually-hidden">A Strange Manuscript Found in a Copper Cylinder</p>
+            <p class="byline"><span class="author">James De Mille</span><span class="sep" aria-hidden="true">·</span><span class="year">1888</span></p>
+            <div class="blurb">
+              <p>A sealed copper cylinder, found drifting off Madeira. Inside, the last testament of a lost English sailor.</p>
+              <p>Swept south through the Antarctic ice, Adam More passes between volcanoes and under a mountain wall into a warm, hidden land at the bottom of the world. Its people, the Kosekin, are gentle, courteous and generous. They also worship darkness, long for poverty, and believe that the greatest gift one person can give another is death.</p>
+              <p>Published anonymously in 1888, eight years after its author died, James De Mille's extraordinary novel is at once a lost-world adventure to rival Rider Haggard and a satire worthy of Swift: a world turned inside out, read aloud by four comfortable gentlemen on a yacht who never quite grasp what they are hearing.</p>
+              <p>A Thesauri Obliti edition, with a new foreword.</p>
+            </div>
+            <p class="soon">Coming soon</p>
+          </div>
+        </article>
+        <article class="book" id="lilith">
+          <figure>
+            <picture>
+              <source type="image/webp" srcset="images/lilith.webp">
+              <img src="images/lilith.jpg" alt="a tall mirror in a dim garret, with light from a window, an eagle, and a gold chain." width="840" height="1260" decoding="async">
+            </picture>
+          </figure>
+          <div class="book-body">
+            <h3><a class="permalink" href="#lilith">Lilith</a></h3>
+            <p class="subtitle">A Romance</p>
+            <p class="full-title visually-hidden">Lilith: A Romance</p>
+            <p class="byline"><span class="author">George MacDonald</span><span class="sep" aria-hidden="true">·</span><span class="year">1895</span></p>
+            <div class="blurb">
+              <p>Behind an old mirror in a garret lies a world of the dead and the not-yet-born.</p>
+              <p>Mr. Vane follows a mysterious librarian who is also a raven into the region of the seven dimensions. There he finds dancing skeletons, a dry land whose rivers have vanished, a tribe of children who never grow up, and the city of Bulika, ruled by a princess as beautiful as she is terrible. She is Lilith, Adam's first wife in ancient legend, and she has set herself against everything that made her.</p>
+              <p>Published in 1895, when George MacDonald was seventy, <em>Lilith</em> is his darkest and most visionary work. It was the book that C. S. Lewis revered, and W. H. Auden judged it "equal if not superior to the best of Poe". It is a dream of death, evil and waking.</p>
+              <p>A Thesauri Obliti edition, with a new foreword.</p>
+            </div>
+            <p class="soon">Coming soon</p>
+          </div>
+        </article>
+        <section class="series" lang="sv">
+          <h2 class="series-heading"><span>Svenska samlingen</span></h2>
+          <article class="book" id="oxygen-och-aromasia" lang="sv">
+            <figure>
+              <picture>
+                <source type="image/webp" srcset="images/oxygen-och-aromasia.webp">
+                <img src="images/oxygen-och-aromasia.jpg" alt="a summer morning over a futuristic Stockholm of tall gallery houses and roof gardens, seen from a flower-filled terrace." width="840" height="1260" decoding="async">
+              </picture>
+            </figure>
+            <div class="book-body">
+              <h3><a class="permalink" href="#oxygen-och-aromasia">Oxygen och Aromasia</a></h3>
+              <p class="subtitle">Bilder från år 2378</p>
+              <p class="full-title visually-hidden">Oxygen och Aromasia. Bilder från år 2378</p>
+              <p class="byline"><span class="author">Claës Lundin</span><span class="sep" aria-hidden="true">·</span><span class="year">1878</span></p>
+              <div class="blurb">
+                <p>År 2378 susar Stockholm av luftvelocipeder. Husen är femton våningar höga, riksdagstalen säljs på bleckdosor, och Aromasia spelar på ett luktklaver så att hela salen gråter av väldoft.</p>
+                <p>Hennes beundrare Oxygen är väderfabrikant och ingenjör, och han vill vinna henne med en vilja-tvingande maskin. Aromasia har andra planer. Från Stockholm till Göteborg och Köpenhamn, genom hjärnorgel, osynliga kroppar och en tunnel genom jorden, följer vi ett kärlekspar vars tid är uppfinningarnas, men vars problem är mycket mänskliga.</p>
+                <p>Claës Lundins <em>Oxygen och Aromasia</em> (1878) räknas ofta som den första moderna svenska science fiction-romanen: en munter, skarpögd och förvånansvärt modern satir över sin egen tid, förklädd till framtidsskildring. Här i en ny, vårdad utgåva med original stavning och nytt förord.</p>
+                <p>En utgåva i serien Svenska samlingen.</p>
+              </div>
+              <p class="soon">Coming soon</p>
+            </div>
+          </article>
+        </section>
+        <section class="series">
+          <h2 class="series-heading"><span>Thesauri Obliti Junior</span></h2>
+          <section class="part">
+            <h3 class="part-heading">English</h3>
+            <article class="book" id="marvellous-land-of-snergs">
+              <figure>
+                <picture>
+                  <source type="image/webp" srcset="images/marvellous-land-of-snergs.webp">
+                  <img src="images/marvellous-land-of-snergs.jpg" alt="two children and a small stocky figure seen from behind, looking through a stone arch into a wooded gorge." width="840" height="1260" decoding="async">
+                </picture>
+              </figure>
+              <div class="book-body">
+                <h4><a class="permalink" href="#marvellous-land-of-snergs">The Marvellous Land of Snergs</a></h4>
+                <p class="subtitle">With the original illustrations by George Morrow</p>
+                <p class="byline"><span class="author">E. A. Wyke-Smith</span><span class="sep" aria-hidden="true">·</span><span class="year">1927</span></p>
+                <div class="blurb">
+                  <p>Beyond the baffling winds lies Watkyns Bay, home to nearly five hundred rescued children, the crew of the Flying Dutchman and the Snergs: a people "only slightly taller than the average table", strong, cheerful and very fond of feasts.</p>
+                  <p>When Sylvia and Joe run away, their only companion is Gorbo, the biggest fool even among the Snergs. Together they cross the forbidden river into a land of twisted trees, a reformed (but hungry) ogre, a wicked witch, a bad-tempered king, a jester and a soft-headed knight.</p>
+                  <p>First published in 1927, <em>The Marvellous Land of Snergs</em> was a favourite in the Tolkien household. Tolkien later called it "probably an unconscious source-book! for the Hobbits". This edition includes all fifty of George Morrow's original illustrations, reproduced from new high-resolution scans.</p>
+                  <p>A Thesauri Obliti Junior edition, with a new foreword.</p>
+                </div>
+                <p class="soon">Coming soon</p>
+              </div>
+            </article>
+          </section>
+          <section class="part">
+            <h3 class="part-heading">Swedish</h3>
+            <article class="book" id="lange-lange-sedan" lang="sv">
+              <figure>
+                <picture>
+                  <source type="image/webp" srcset="images/lange-lange-sedan.webp">
+                  <img src="images/lange-lange-sedan.jpg" alt="a girl alone in the doorway of a stone mound at dusk, with elves in pale dresses dancing down a birch valley under a half moon." width="840" height="1260" decoding="async">
+                </picture>
+              </figure>
+              <div class="book-body">
+                <h4><a class="permalink" href="#lange-lange-sedan">Länge, länge, sedan …</a></h4>
+                <p class="subtitle">Sagor</p>
+                <p class="full-title visually-hidden">Länge, länge, sedan … Sagor</p>
+                <p class="byline"><span class="author">Anna Wahlenberg</span><span class="sep" aria-hidden="true">·</span><span class="year">1903</span></p>
+                <div class="blurb">
+                  <p>Det var en gång en gosse som sprang efter en skata med en nypa salt. Det var en gång en kung som kom hem från korstågen så ärrad att hans eget folk inte kände igen honom. Det var en gång en höna som ville bo bland människor och inte bland fä.</p>
+                  <p><em>Länge, länge, sedan …</em> (1903) samlar tretton av Anna Wahlenbergs bästa sagor: om älvor och Näcken, trollgubbar och snåla herrgårdsfruar, fyra tanter som heter Tripp, Trapp, Snipp och Snapp, och en stenåker som blev en juvelåker. De är lugna, roliga och en smula elaka, gjorda för att läsas högt.</p>
+                  <p>Boken kom ut med teckningar av John Bauer, och här finns alla hans tjugosex bildplåtar på sina ursprungliga platser, tillsammans med originalets friser och versaler.</p>
+                  <p>Så vitt vi har kunnat se har samlingen inte funnits i handeln som sammanhållen bok på länge. Nu kommer den tillbaka, med ett nytt förord.</p>
+                  <p>En utgåva i Thesauri Obliti Junior, den svenska delen.</p>
+                </div>
+                <p class="soon">Coming soon</p>
+              </div>
+            </article>
+          </section>
+        </section>
+        <!-- catalog:end -->
+      </div>
     </section>
   </main>
   <footer class="site-footer">
-    <p>© <span id="year">2026</span> Thesauri Obliti</p>
+    <p>© <span id="year">2026</span> Thesauri Obliti · <a href="books.json">Catalog data</a></p>
   </footer>
   <script src="site.js"></script>
   <script>

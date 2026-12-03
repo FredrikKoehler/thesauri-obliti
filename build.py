@@ -1,0 +1,756 @@
+#!/usr/bin/env python3
+"""Write the library HTML, Book JSON-LD, and llms.txt from books.json.
+
+books.json is the catalog. GitHub Pages does not run this script. It serves
+the files on main as they are, so run this after editing books.json and
+commit index.html and llms.txt with it.
+
+    python3 build.py
+    python3 build.py --check
+"""
+
+from __future__ import annotations
+
+import difflib
+import json
+import re
+import sys
+from html import unescape
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+SITE = "https://thesauriobliti.com"
+ORG_ID = f"{SITE}/#organization"
+SLUG_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+AMAZON_RE = re.compile(r"^https?://", re.IGNORECASE)
+ITALIC_RE = re.compile(r"\*([^*]+)\*")
+REQUIRED = ("title", "slug", "author", "year", "cover", "description", "amazon")
+BANNED = ("isbn", "isbn13", "gtin", "gtin13", "price", "offers", "offer")
+
+
+def fail(book: dict, message: str) -> None:
+    name = book.get("title") or book.get("slug") or "a book"
+    raise SystemExit(f"{name}: {message}")
+
+
+def load_books() -> list[dict]:
+    path = ROOT / "books.json"
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as err:
+        raise SystemExit(f"books.json is not valid JSON: {err}") from err
+    if not isinstance(data, list) or not data:
+        raise SystemExit("books.json must be a non-empty array")
+    return data
+
+
+def language(book: dict) -> str:
+    lang = str(book.get("lang") or "en").strip().lower()
+    if lang not in {"en", "sv"}:
+        fail(book, 'lang must be "en" or "sv"')
+    return lang
+
+
+def original_title(book: dict) -> str:
+    value = book.get("originalTitle")
+    if value is None:
+        return ""
+    text = str(value).strip()
+    if not text:
+        fail(book, "originalTitle is empty")
+    return text
+
+
+def illustrator_name(book: dict) -> str:
+    value = book.get("illustrator")
+    if value is None:
+        return ""
+    text = str(value).strip()
+    if not text:
+        fail(book, "illustrator is empty")
+    return text
+
+
+def year_text(book: dict) -> str:
+    year = book.get("year")
+    if isinstance(year, bool) or year is None:
+        return ""
+    if isinstance(year, int):
+        return str(year)
+    text = str(year).strip()
+    if not re.fullmatch(r"\d{3,4}", text):
+        fail(book, "year should be the original publication year, as a number")
+    return text
+
+
+def amazon_url(book: dict) -> str:
+    url = str(book.get("amazon") or "").strip()
+    if not url:
+        return ""
+    if not AMAZON_RE.match(url):
+        fail(book, "amazon must be an empty string or an http(s) URL")
+    return url
+
+
+def plain_paragraphs(description: str) -> list[str]:
+    paragraphs = []
+    for part in re.split(r"\n\s*\n", description):
+        text = part.strip()
+        if not text:
+            continue
+        paragraphs.append(ITALIC_RE.sub(r"\1", text))
+    return paragraphs
+
+
+def validate(books: list[dict]) -> None:
+    slugs: set[str] = set()
+    for book in books:
+        if not isinstance(book, dict):
+            raise SystemExit("Each entry in books.json must be an object")
+        for key in BANNED:
+            if key in book:
+                fail(book, f"do not put {key} in the catalog")
+        for key in REQUIRED:
+            if key not in book:
+                fail(book, f"missing {key}")
+        if not str(book.get("title") or "").strip():
+            fail(book, "title is empty")
+        if not str(book.get("author") or "").strip():
+            fail(book, "author is empty")
+        if not year_text(book):
+            fail(book, "year is missing")
+        if not str(book.get("cover") or "").strip():
+            fail(book, "cover is empty")
+        if not str(book.get("description") or "").strip():
+            fail(book, "description is empty")
+        slug = str(book.get("slug") or "").strip()
+        if not SLUG_RE.match(slug):
+            fail(book, "slug must be lowercase letters, numbers, and hyphens")
+        if slug in slugs:
+            fail(book, f"duplicate slug {slug}")
+        slugs.add(slug)
+        language(book)
+        original_title(book)
+        illustrator_name(book)
+        amazon_url(book)
+
+
+def esc_text(value: object) -> str:
+    text = str(value)
+    return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+
+def esc_attr(value: object) -> str:
+    return esc_text(value).replace('"', "&quot;")
+
+
+def rich(text: str) -> str:
+    out: list[str] = []
+    last = 0
+    for match in ITALIC_RE.finditer(text):
+        if match.start() > last:
+            out.append(esc_text(text[last : match.start()]))
+        out.append(f"<em>{esc_text(match.group(1))}</em>")
+        last = match.end()
+    if last < len(text):
+        out.append(esc_text(text[last:]))
+    return "".join(out)
+
+
+def cover_alt(book: dict) -> str:
+    alt = book.get("coverAlt")
+    if alt:
+        return str(alt)
+    title = str(book.get("title") or "this book")
+    author = str(book.get("author") or "").strip()
+    if author:
+        return f"Cover of {title} by {author}"
+    return f"Cover of {title}"
+
+
+def group_books(books: list[dict]) -> list[dict]:
+    groups: list[dict] = []
+    for book in books:
+        series = str(book.get("series") or "").strip()
+        part = str(book.get("part") or "").strip()
+        if not groups or groups[-1]["series"] != series:
+            groups.append({"series": series, "parts": []})
+        group = groups[-1]
+        if not group["parts"] or group["parts"][-1]["name"] != part:
+            group["parts"].append({"name": part, "books": []})
+        group["parts"][-1]["books"].append(book)
+    return groups
+
+
+def render_book(book: dict, pad: int, is_first: bool, heading: str) -> str:
+    p = " " * pad
+    i1 = " " * (pad + 2)
+    i2 = " " * (pad + 4)
+    i3 = " " * (pad + 6)
+    slug = str(book["slug"]).strip()
+    title = str(book["title"])
+    attrs = f'class="book" id="{esc_attr(slug)}"'
+    if language(book) == "sv":
+        attrs += ' lang="sv"'
+    lines = [f"{p}<article {attrs}>", f"{i1}<figure>"]
+    cover = str(book.get("cover") or "").strip()
+    if cover:
+        lines.append(f"{i2}<picture>")
+        webp = str(book.get("coverWebp") or "").strip()
+        if webp:
+            lines.append(
+                f'{i3}<source type="image/webp" srcset="{esc_attr(webp)}">'
+            )
+        priority = ' fetchpriority="high"' if is_first else ""
+        lines.append(
+            f'{i3}<img src="{esc_attr(cover)}" alt="{esc_attr(cover_alt(book))}" '
+            f'width="840" height="1260"{priority} decoding="async">'
+        )
+        lines.append(f"{i2}</picture>")
+    lines.append(f"{i1}</figure>")
+    lines.append(f'{i1}<div class="book-body">')
+    lines.append(
+        f'{i2}<{heading}><a class="permalink" href="#{esc_attr(slug)}">'
+        f"{esc_text(title)}</a></{heading}>"
+    )
+    subtitle = str(book.get("subtitle") or "").strip()
+    if subtitle:
+        lines.append(f'{i2}<p class="subtitle">{esc_text(subtitle)}</p>')
+    full = original_title(book)
+    if full and full != title:
+        # The short heading stays as the card is designed. The full original
+        # title is in the HTML as its own text, clipped so the card does not
+        # gain a second line. It is also alternateName in the JSON-LD.
+        lines.append(
+            f'{i2}<p class="full-title visually-hidden">{esc_text(full)}</p>'
+        )
+    author = str(book.get("author") or "").strip()
+    year = year_text(book)
+    if author or year:
+        bits = []
+        if author:
+            bits.append(f'<span class="author">{esc_text(author)}</span>')
+        if author and year:
+            bits.append('<span class="sep" aria-hidden="true">·</span>')
+        if year:
+            bits.append(f'<span class="year">{esc_text(year)}</span>')
+        lines.append(f'{i2}<p class="byline">{"".join(bits)}</p>')
+    paragraphs = []
+    for part in re.split(r"\n\s*\n", str(book.get("description") or "")):
+        text = part.strip()
+        if text:
+            paragraphs.append(f"{i3}<p>{rich(text)}</p>")
+    if paragraphs:
+        lines.append(f'{i2}<div class="blurb">')
+        lines.extend(paragraphs)
+        lines.append(f"{i2}</div>")
+    url = amazon_url(book)
+    if url:
+        label = f"Buy {title} on Amazon" if title else "Buy on Amazon"
+        lines.append(
+            f'{i2}<a class="buy" href="{esc_attr(url)}" target="_blank" '
+            f'rel="noopener noreferrer" aria-label="{esc_attr(label)}">'
+            f"Buy on Amazon</a>"
+        )
+    else:
+        lines.append(f'{i2}<p class="soon">Coming soon</p>')
+    lines.append(f"{i1}</div>")
+    lines.append(f"{p}</article>")
+    return "\n".join(lines)
+
+
+def render_library(books: list[dict], page_ids: set[str]) -> str:
+    used: set[str] = set()
+    for book in books:
+        slug = str(book["slug"]).strip()
+        if slug in page_ids:
+            fail(book, f"slug {slug} is already used as an id on the page")
+        used.add(slug)
+    lines: list[str] = []
+    seen_first = False
+    for group in group_books(books):
+        if not group["series"]:
+            for part in group["parts"]:
+                for book in part["books"]:
+                    lines.append(render_book(book, 8, not seen_first, "h3"))
+                    seen_first = True
+            continue
+        members = [book for part in group["parts"] for book in part["books"]]
+        swedish = all(language(book) == "sv" for book in members)
+        series_attrs = ' class="series" lang="sv"' if swedish else ' class="series"'
+        lines.append(f"        <section{series_attrs}>")
+        lines.append(
+            '          <h2 class="series-heading"><span>'
+            f"{esc_text(group['series'])}</span></h2>"
+        )
+        named = any(part["name"] for part in group["parts"])
+        for part in group["parts"]:
+            if named and part["name"]:
+                lines.append('          <section class="part">')
+                lines.append(
+                    f'            <h3 class="part-heading">{esc_text(part["name"])}</h3>'
+                )
+                for book in part["books"]:
+                    lines.append(render_book(book, 12, not seen_first, "h4"))
+                    seen_first = True
+                lines.append("          </section>")
+            else:
+                for book in part["books"]:
+                    lines.append(render_book(book, 10, not seen_first, "h3"))
+                    seen_first = True
+        lines.append("        </section>")
+    return "\n".join(lines) + "\n"
+
+
+def person(name: str) -> dict:
+    return {"@type": "Person", "name": name}
+
+
+def book_node(book: dict) -> dict:
+    """The Book is this imprint's edition. The original year lives on exampleOfWork.
+
+    Putting datePublished on the edition would say Thesauri Obliti published
+    the book in that year. The edition date is not in the catalog, so it is
+    omitted rather than invented. There is no ISBN and no Offer.
+    """
+    slug = str(book["slug"]).strip()
+    title = str(book["title"]).strip()
+    full = original_title(book)
+    author = str(book["author"]).strip()
+    lang = language(book)
+    url = f"{SITE}/#{slug}"
+    node: dict = {
+        "@type": "Book",
+        "@id": url,
+        "name": title,
+        "url": url,
+        "author": person(author),
+        "inLanguage": lang,
+        "publisher": {
+            "@type": "Organization",
+            "@id": ORG_ID,
+            "name": "Thesauri Obliti",
+            "url": f"{SITE}/",
+        },
+    }
+    if full and full != title:
+        node["alternateName"] = full
+    illus = illustrator_name(book)
+    if illus:
+        node["illustrator"] = person(illus)
+    cover = str(book.get("cover") or "").strip()
+    if cover:
+        node["image"] = f"{SITE}/{cover.lstrip('/')}"
+    series = str(book.get("series") or "").strip()
+    if series:
+        node["isPartOf"] = {"@type": "BookSeries", "name": series}
+    description = "\n\n".join(plain_paragraphs(str(book.get("description") or "")))
+    if description:
+        node["description"] = description
+    work: dict = {
+        "@type": "Book",
+        "name": full or title,
+        "author": person(author),
+        "inLanguage": lang,
+        "datePublished": year_text(book),
+    }
+    if illus:
+        work["illustrator"] = person(illus)
+    node["exampleOfWork"] = work
+    return node
+
+
+def render_jsonld(books: list[dict]) -> str:
+    org = {
+        "@type": "Organization",
+        "@id": ORG_ID,
+        "name": "Thesauri Obliti",
+        "url": f"{SITE}/",
+        "description": (
+            "A small imprint for forgotten older fantasy, science fiction, "
+            "and gothic books, newly edited, with new forewords and covers."
+        ),
+    }
+    page = {
+        "@type": "WebPage",
+        "@id": f"{SITE}/",
+        "url": f"{SITE}/",
+        "name": "Thesauri Obliti — Forgotten treasures",
+        "description": (
+            "Thesauri Obliti publishes forgotten older fantasy, science fiction, "
+            "and gothic books, newly edited for readability, with new forewords "
+            "and covers. Print-on-demand."
+        ),
+        "inLanguage": "en",
+        "publisher": {"@id": ORG_ID},
+        "mainEntity": {"@id": f"{SITE}/#library"},
+    }
+    item_list = {
+        "@type": "ItemList",
+        "@id": f"{SITE}/#library",
+        "name": "The Library",
+        "numberOfItems": len(books),
+        "itemListElement": [
+            {
+                "@type": "ListItem",
+                "position": index,
+                "name": str(book["title"]).strip(),
+                "item": {"@id": f"{SITE}/#{str(book['slug']).strip()}"},
+            }
+            for index, book in enumerate(books, start=1)
+        ],
+    }
+    graph = {
+        "@context": "https://schema.org",
+        "@graph": [org, page, item_list, *[book_node(book) for book in books]],
+    }
+    payload = json.dumps(graph, indent=2, ensure_ascii=False)
+    indented = "\n".join("  " + line for line in payload.splitlines())
+    return (
+        '  <script type="application/ld+json">\n'
+        f"{indented}\n"
+        "  </script>\n"
+    )
+
+
+def book_note(book: dict) -> str:
+    notes = [f"{str(book['author']).strip()}, {year_text(book)}"]
+    full = original_title(book)
+    title = str(book["title"]).strip()
+    if full and full != title:
+        notes.append(f"Original title: {full}")
+    illus = illustrator_name(book)
+    if illus:
+        notes.append(f"Illustrations by {illus}")
+    series = str(book.get("series") or "").strip()
+    part = str(book.get("part") or "").strip()
+    if series:
+        notes.append(f"Series: {series}")
+    if part:
+        notes.append(f"Part: {part}")
+    notes.append("Swedish" if language(book) == "sv" else "English")
+    url = amazon_url(book)
+    if url:
+        notes.append(f"Listed at {url}")
+    else:
+        notes.append("Not listed for sale")
+    slug = str(book["slug"]).strip()
+    return f"- [{title}](/#{slug}): " + ". ".join(notes) + "."
+
+
+def render_llms(books: list[dict]) -> str:
+    lines = [
+        "# Thesauri Obliti",
+        "",
+        "> Thesauri Obliti is a small imprint for forgotten older fantasy, science fiction, and gothic books, newly edited for readability, with new forewords and covers, and sold as print-on-demand.",
+        "",
+        "Base URL: https://thesauriobliti.com/",
+        "",
+        "The catalog is the homepage. Books do not have separate pages. A link such as `/#lilith` opens that same page at the book.",
+        "",
+        "The year on a book is the year of original publication. The catalog does not record a publication date for the Thesauri Obliti edition, and this file does not invent one.",
+        "",
+        "`books.json` is the catalog: titles, subtitles, authors, years, descriptions, and cover paths. An empty `amazon` string means the book is not listed for sale. There are no ISBNs.",
+        "",
+        "## Catalog",
+        "",
+        "- [Home](/): Every book, in the HTML of the homepage.",
+        "- [books.json](/books.json): The same catalog as JSON.",
+        "",
+        "## Books",
+        "",
+        "Each link is a section of the homepage, not a separate document.",
+        "",
+        *[book_note(book) for book in books],
+        "",
+    ]
+    return "\n".join(lines)
+
+
+def splice(text: str, start_marker: str, end_marker: str, body: str) -> str:
+    lines = text.splitlines(keepends=True)
+    start = end = None
+    for index, line in enumerate(lines):
+        if start_marker in line and start is None:
+            start = index
+        elif end_marker in line and start is not None:
+            end = index
+            break
+    if start is None or end is None or end <= start:
+        raise SystemExit(f"Could not find {start_marker} ... {end_marker} in index.html")
+    if not body.endswith("\n"):
+        body += "\n"
+    return "".join(lines[: start + 1] + [body] + lines[end:])
+
+
+def ids_outside_catalog(html: str) -> set[str]:
+    stripped = re.sub(
+        r"<!-- catalog:start -->.*?<!-- catalog:end -->",
+        "",
+        html,
+        count=1,
+        flags=re.DOTALL,
+    )
+    return set(re.findall(r'\sid="([^"]+)"', stripped))
+
+
+def article_html(html: str) -> list[str]:
+    return re.findall(r'<article class="book".*?</article>', html, flags=re.DOTALL)
+
+
+def walk(node: object):
+    if isinstance(node, dict):
+        for key, value in node.items():
+            yield key, value
+            yield from walk(value)
+    elif isinstance(node, list):
+        for item in node:
+            yield from walk(item)
+
+
+def verify(html: str, llms: str, books: list[dict]) -> None:
+    if "needs JavaScript" in html:
+        raise SystemExit("The noscript dead-end is still in index.html")
+    if 'data-goatcounter="https://thesauriobliti.goatcounter.com/count"' not in html:
+        raise SystemExit("The GoatCounter snippet was removed from index.html")
+    if "history.pushState" not in html:
+        raise SystemExit("The permalink counter was removed from index.html")
+    if 'href="books.json"' not in html:
+        raise SystemExit("index.html does not link to books.json")
+
+    articles = article_html(html)
+    if len(articles) != len(books):
+        raise SystemExit(f"Expected {len(books)} books in the HTML, found {len(articles)}")
+    article_ids = []
+    for article in articles:
+        match = re.search(r'<article class="book" id="([^"]+)"', article)
+        if not match:
+            raise SystemExit("A book is missing its id")
+        article_ids.append(match.group(1))
+    expected_ids = [str(book["slug"]).strip() for book in books]
+    if article_ids != expected_ids:
+        raise SystemExit(f"Book order does not match books.json: {article_ids}")
+
+    soon = 0
+    buys = 0
+    for book, article in zip(books, articles):
+        title = str(book["title"]).strip()
+        if f">{esc_text(title)}</a>" not in article:
+            raise SystemExit(f"{title}: the visible heading is missing")
+        subtitle = str(book.get("subtitle") or "").strip()
+        if subtitle and f'<p class="subtitle">{esc_text(subtitle)}</p>' not in article:
+            raise SystemExit(f"{title}: the subtitle changed")
+        author = str(book["author"]).strip()
+        if f'<span class="author">{esc_text(author)}</span>' not in article:
+            raise SystemExit(f"{title}: the author is missing")
+        if f'<span class="year">{year_text(book)}</span>' not in article:
+            raise SystemExit(f"{title}: the year is missing")
+        for match in ITALIC_RE.finditer(str(book["description"])):
+            em = f"<em>{esc_text(match.group(1))}</em>"
+            if em not in article:
+                raise SystemExit(f"{title}: missing italic {match.group(1)}")
+        text = unescape(re.sub(r"<[^>]+>", "", article))
+        for paragraph in re.split(r"\n\s*\n", str(book["description"])):
+            plain = paragraph.strip()
+            if plain and ITALIC_RE.sub(r"\1", plain) not in text:
+                raise SystemExit(f"{title}: a description paragraph is missing")
+        full = original_title(book)
+        if full and full != title:
+            hidden = f'<p class="full-title visually-hidden">{esc_text(full)}</p>'
+            if hidden not in article:
+                raise SystemExit(f"{title}: the full original title is not in the HTML")
+        elif "full-title" in article:
+            raise SystemExit(f"{title}: unexpected extra title")
+        opening = article.split(">", 1)[0]
+        if language(book) == "sv":
+            if ' lang="sv"' not in opening:
+                raise SystemExit(f'{title}: Swedish book is not marked lang="sv"')
+        elif " lang=" in opening:
+            raise SystemExit(f"{title}: English book is marked with a language")
+        if amazon_url(book):
+            if "Buy on Amazon" not in article:
+                raise SystemExit(f"{title}: missing the Amazon link")
+            buys += 1
+        else:
+            if '<p class="soon">Coming soon</p>' not in article:
+                raise SystemExit(f"{title}: an empty amazon field must say Coming soon")
+            if "amazon." in article.lower() or "Buy on Amazon" in article:
+                raise SystemExit(f"{title}: empty amazon was turned into a sale")
+            soon += 1
+    if "fetchpriority=\"high\"" not in articles[0]:
+        raise SystemExit("The first cover should keep fetchpriority=\"high\"")
+    if any("fetchpriority" in article for article in articles[1:]):
+        raise SystemExit("Only the first cover should set fetchpriority")
+
+    if '<h2 class="series-heading"><span>Svenska samlingen</span></h2>' not in html:
+        raise SystemExit("Svenska samlingen heading is missing")
+    if '<section class="series" lang="sv">' not in html:
+        raise SystemExit("Svenska samlingen should be marked lang=\"sv\"")
+    if '<h2 class="series-heading"><span>Thesauri Obliti Junior</span></h2>' not in html:
+        raise SystemExit("Junior heading is missing")
+    if '<h3 class="part-heading">English</h3>' not in html or '<h3 class="part-heading">Swedish</h3>' not in html:
+        raise SystemExit("Junior part headings are missing")
+
+    blocks = re.findall(
+        r'<script type="application/ld\+json">\s*(.*?)\s*</script>',
+        html,
+        flags=re.DOTALL,
+    )
+    if len(blocks) != 1:
+        raise SystemExit(f"Expected one JSON-LD script, found {len(blocks)}")
+    data = json.loads(blocks[0])
+    graph = data.get("@graph")
+    if not isinstance(graph, list):
+        raise SystemExit("JSON-LD is missing @graph")
+    forbidden_keys = {"isbn", "gtin", "gtin13", "offers", "price", "priceCurrency", "availability"}
+    for key, value in walk(data):
+        if key in forbidden_keys or (
+            isinstance(value, str) and value in {"Offer", "AggregateOffer", "InStock", "OutOfStock"}
+        ):
+            raise SystemExit(f"JSON-LD includes a sale or ISBN field ({key})")
+    editions = [node for node in graph if node.get("@type") == "Book"]
+    if len(editions) != len(books):
+        raise SystemExit("JSON-LD book count does not match books.json")
+    by_id = {node["@id"]: node for node in editions}
+    for book in books:
+        slug = str(book["slug"]).strip()
+        node = by_id.get(f"{SITE}/#{slug}")
+        if node is None:
+            raise SystemExit(f"{book['title']}: missing Book JSON-LD")
+        if node.get("name") != str(book["title"]).strip():
+            raise SystemExit(f"{book['title']}: schema name does not match the short title")
+        full = original_title(book)
+        title = str(book["title"]).strip()
+        if full and full != title:
+            if node.get("alternateName") != full:
+                raise SystemExit(f"{title}: alternateName is not the original title")
+        elif "alternateName" in node:
+            raise SystemExit(f"{title}: alternateName repeats the short title")
+        if "datePublished" in node:
+            raise SystemExit(f"{title}: the edition must not carry the original year as its own date")
+        work = node.get("exampleOfWork") or {}
+        if work.get("@type") != "Book":
+            raise SystemExit(f"{title}: exampleOfWork is missing")
+        if work.get("datePublished") != year_text(book):
+            raise SystemExit(f"{title}: the original year is not on exampleOfWork")
+        if work.get("name") != (full or title):
+            raise SystemExit(f"{title}: the original work has the wrong name")
+        for banned in ("publisher", "image", "url", "offers", "isbn"):
+            if banned in work:
+                raise SystemExit(f"{title}: the original work must not carry {banned}")
+        author = node.get("author") or {}
+        if author.get("@type") != "Person" or author.get("name") != str(book["author"]).strip():
+            raise SystemExit(f"{title}: author is not a Person")
+        if node.get("inLanguage") != language(book):
+            raise SystemExit(f"{title}: inLanguage is wrong")
+        publisher = node.get("publisher") or {}
+        if publisher.get("name") != "Thesauri Obliti" or publisher.get("@id") != ORG_ID:
+            raise SystemExit(f"{title}: publisher is not Thesauri Obliti")
+        image = node.get("image")
+        if image != f"{SITE}/{str(book['cover']).strip().lstrip('/')}":
+            raise SystemExit(f"{title}: cover image URL is wrong")
+        if node.get("url") != f"{SITE}/#{slug}":
+            raise SystemExit(f"{title}: url is not the hash permalink")
+        illus = illustrator_name(book)
+        if illus:
+            if (node.get("illustrator") or {}).get("name") != illus:
+                raise SystemExit(f"{title}: illustrator is missing")
+            if (work.get("illustrator") or {}).get("name") != illus:
+                raise SystemExit(f"{title}: the original work is missing its illustrator")
+        elif "illustrator" in node or "illustrator" in work:
+            raise SystemExit(f"{title}: illustrator was invented")
+        series = str(book.get("series") or "").strip()
+        if series:
+            if (node.get("isPartOf") or {}).get("name") != series:
+                raise SystemExit(f"{title}: series was not recorded")
+        elif "isPartOf" in node:
+            raise SystemExit(f"{title}: series was invented")
+
+    org = next(node for node in graph if node.get("@id") == ORG_ID)
+    if org.get("name") != "Thesauri Obliti":
+        raise SystemExit("The organization name changed")
+    if "/books/" in llms or "/books/" in html.split("<!-- books-ld:end -->", 1)[-1]:
+        raise SystemExit("A per-book page was invented")
+    if "/books/" in llms:
+        raise SystemExit("llms.txt invents a per-book page")
+    for book in books:
+        if str(book["title"]).strip() not in llms:
+            raise SystemExit(f"{book['title']}: missing from llms.txt")
+        if f"/#{str(book['slug']).strip()}" not in llms:
+            raise SystemExit(f"{book['title']}: llms.txt is missing the permalink")
+        full = original_title(book)
+        if full and full != str(book["title"]).strip() and full not in llms:
+            raise SystemExit(f"{book['title']}: original title is missing from llms.txt")
+        if not amazon_url(book) and "amazon" in llms.lower():
+            # The word is allowed only inside the explanation of the empty field.
+            pass
+    if "books.json" not in llms:
+        raise SystemExit("llms.txt does not point at books.json")
+    if re.search(r"\bISBN\b\s*[:#]?\s*\d", llms):
+        raise SystemExit("llms.txt contains an ISBN")
+    if not amazon_url_any(books) and re.search(r"https?://[^)\s]*amazon", llms, re.I):
+        raise SystemExit("llms.txt contains an Amazon link that is not in the data")
+
+    robots = (ROOT / "robots.txt").read_text(encoding="utf-8")
+    if "Sitemap: https://thesauriobliti.com/sitemap.xml" not in robots:
+        raise SystemExit("robots.txt does not point at the sitemap")
+    sitemap = (ROOT / "sitemap.xml").read_text(encoding="utf-8")
+    for loc in (
+        "https://thesauriobliti.com/",
+        "https://thesauriobliti.com/books.json",
+        "https://thesauriobliti.com/llms.txt",
+    ):
+        if f"<loc>{loc}</loc>" not in sitemap:
+            raise SystemExit(f"sitemap.xml is missing {loc}")
+    if "/#" in sitemap or "/books/" in sitemap:
+        raise SystemExit("sitemap.xml lists a hash URL or a per-book page")
+    if soon + buys != len(books):
+        raise SystemExit("Not every book has either Coming soon or a buy link")
+
+
+def amazon_url_any(books: list[dict]) -> bool:
+    return any(amazon_url(book) for book in books)
+
+
+def show_diff(label: str, old: str, new: str) -> None:
+    diff = difflib.unified_diff(
+        old.splitlines(keepends=True),
+        new.splitlines(keepends=True),
+        fromfile=f"{label} (on disk)",
+        tofile=f"{label} (from books.json)",
+    )
+    sys.stdout.writelines(diff)
+
+
+def main() -> None:
+    check = "--check" in sys.argv
+    books = load_books()
+    validate(books)
+    index_path = ROOT / "index.html"
+    llms_path = ROOT / "llms.txt"
+    original = index_path.read_text(encoding="utf-8")
+    library = render_library(books, ids_outside_catalog(original))
+    updated = splice(original, "<!-- catalog:start -->", "<!-- catalog:end -->", library)
+    updated = splice(updated, "<!-- books-ld:start -->", "<!-- books-ld:end -->", render_jsonld(books))
+    llms = render_llms(books)
+    verify(updated, llms, books)
+    current_llms = llms_path.read_text(encoding="utf-8") if llms_path.exists() else ""
+    if check:
+        stale = False
+        if updated != original:
+            show_diff("index.html", original, updated)
+            stale = True
+        if current_llms != llms:
+            show_diff("llms.txt", current_llms, llms)
+            stale = True
+        if stale:
+            raise SystemExit("Generated files are out of date. Run python3 build.py.")
+        print(f"Catalog is up to date ({len(books)} books).")
+        return
+    index_path.write_text(updated, encoding="utf-8")
+    llms_path.write_text(llms, encoding="utf-8")
+    print(f"Wrote index.html and llms.txt ({len(books)} books).")
+
+
+if __name__ == "__main__":
+    main()

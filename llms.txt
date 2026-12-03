@@ -1,0 +1,27 @@
+# Thesauri Obliti
+
+> Thesauri Obliti is a small imprint for forgotten older fantasy, science fiction, and gothic books, newly edited for readability, with new forewords and covers, and sold as print-on-demand.
+
+Base URL: https://thesauriobliti.com/
+
+The catalog is the homepage. Books do not have separate pages. A link such as `/#lilith` opens that same page at the book.
+
+The year on a book is the year of original publication. The catalog does not record a publication date for the Thesauri Obliti edition, and this file does not invent one.
+
+`books.json` is the catalog: titles, subtitles, authors, years, descriptions, and cover paths. An empty `amazon` string means the book is not listed for sale. There are no ISBNs.
+
+## Catalog
+
+- [Home](/): Every book, in the HTML of the homepage.
+- [books.json](/books.json): The same catalog as JSON.
+
+## Books
+
+Each link is a section of the homepage, not a separate document.
+
+- [After London](/#after-london): Richard Jefferies, 1885. Original title: After London; or, Wild England. English. Not listed for sale.
+- [A Strange Manuscript](/#strange-manuscript): James De Mille, 1888. Original title: A Strange Manuscript Found in a Copper Cylinder. English. Not listed for sale.
+- [Lilith](/#lilith): George MacDonald, 1895. Original title: Lilith: A Romance. English. Not listed for sale.
+- [Oxygen och Aromasia](/#oxygen-och-aromasia): Claës Lundin, 1878. Original title: Oxygen och Aromasia. Bilder från år 2378. Series: Svenska samlingen. Swedish. Not listed for sale.
+- [The Marvellous Land of Snergs](/#marvellous-land-of-snergs): E. A. Wyke-Smith, 1927. Illustrations by George Morrow. Series: Thesauri Obliti Junior. Part: English. English. Not listed for sale.
+- [Länge, länge, sedan …](/#lange-lange-sedan): Anna Wahlenberg, 1903. Original title: Länge, länge, sedan … Sagor. Illustrations by John Bauer. Series: Thesauri Obliti Junior. Part: Swedish. Swedish. Not listed for sale.

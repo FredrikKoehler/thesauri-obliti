@@ -82,6 +82,12 @@ img {
   border: 0;
 }
 
+/* The full original title is in the HTML for search. nowrap would let that
+   long line widen the page, so it wraps inside the clipped box instead. */
+.book .full-title {
+  white-space: normal;
+}
+
 .site-header {
   padding: 3.75rem 1.5rem 0.25rem;
   text-align: center;
@@ -199,6 +205,7 @@ img {
 
 .book {
   display: grid;
+  position: relative;
   grid-template-columns: minmax(0, 15.25rem) minmax(0, 1fr);
   column-gap: 2.75rem;
   align-items: start;
@@ -207,8 +214,8 @@ img {
   scroll-margin-top: 1.5rem;
 }
 
-/* :target is not applied when the book is rendered after the fragment is read,
-   so the linked book is also marked in script. */
+/* The book is in the HTML, so :target applies when the page opens on its
+   hash. The script also marks .is-linked after a permalink click. */
 .book:target,
 .book.is-linked {
   border-top-color: var(--navy);
@@ -364,6 +371,21 @@ img {
 
 .site-footer p {
   margin: 0;
+}
+
+.site-footer a {
+  color: inherit;
+  text-underline-offset: 0.18em;
+}
+
+.site-footer a:hover,
+.site-footer a:focus-visible {
+  color: var(--navy);
+}
+
+.site-footer a:focus-visible {
+  outline: 2px solid var(--navy);
+  outline-offset: 3px;
 }
 
 @media (max-width: 720px) {
