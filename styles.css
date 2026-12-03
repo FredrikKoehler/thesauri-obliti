@@ -130,7 +130,7 @@ img {
   padding: 0 1.75rem 4.5rem;
 }
 
-.library h2 {
+.library > h2 {
   display: flex;
   align-items: center;
   gap: 1.15rem;
@@ -143,12 +143,53 @@ img {
   color: var(--navy);
 }
 
-.library h2::before,
-.library h2::after {
+.library > h2::before,
+.library > h2::after {
   content: "";
   flex: 1;
   height: 1px;
   background: var(--rule);
+}
+
+.series {
+  margin-top: 2.15rem;
+}
+
+.series-heading {
+  display: flex;
+  align-items: center;
+  gap: 1.15rem;
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 500;
+  font-size: clamp(1.65rem, 2.6vw, 2.05rem);
+  line-height: 1.15;
+  letter-spacing: 0.012em;
+  text-align: center;
+  color: var(--navy);
+}
+
+.series-heading::before,
+.series-heading::after {
+  content: "";
+  flex: 1 0 1.25rem;
+  height: 1px;
+  background: var(--rule);
+}
+
+.series-heading span {
+  text-wrap: balance;
+}
+
+.part-heading {
+  margin: 1.05rem 0 0;
+  text-align: center;
+  font-family: var(--sans);
+  font-weight: 500;
+  font-size: 0.78rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--navy);
 }
 
 .book {
@@ -160,7 +201,9 @@ img {
   border-top: 1px solid var(--rule);
 }
 
-.books .book:last-child {
+.books > .book:last-child,
+.books > .series:last-child > .book:last-child,
+.books > .series:last-child > .part:last-child > .book:last-child {
   border-bottom: 1px solid var(--rule);
 }
 
@@ -178,7 +221,8 @@ img {
     0 14px 32px rgba(16, 27, 56, 0.12);
 }
 
-.book h3 {
+.book h3,
+.book h4 {
   margin: 0;
   font-family: var(--display);
   font-weight: 500;

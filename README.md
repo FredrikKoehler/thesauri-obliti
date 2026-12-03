@@ -17,7 +17,7 @@ Then visit `http://localhost:8000`.
 ## Add a book
 
 1. Export a cover about **800 pixels wide** (anywhere from 600 to 900 is fine), as both JPG and WebP, and put the files in `images/`. The painting on the current cover is `images/after-london.jpg` (840×1260) and `images/after-london.webp`.
-2. Add an object to the array in `books.json`. The page lists books in that order.
+2. Add an object to the array in `books.json`. The page lists books in that order. Books with the same `series` are grouped under that heading. A `part` adds a label inside the series, including when the part has only one book. Leave both out for the main list, which stays under The Library with no series name.
 3. Commit and push to `main`. GitHub Pages will publish the change. Nothing else has to be rebuilt.
 
 A cover can be resized with ImageMagick:
@@ -35,6 +35,8 @@ magick original.png -resize 840x -strip -quality 78 images/my-book.webp
 | `subtitle` | no | Shown in italics under the title. Leave it out if the book has none. |
 | `author` | yes | The author’s name. |
 | `year` | yes | Year of first publication, as a number. |
+| `series` | no | Series heading, exactly as it should read. Current series are `Svenska samlingen` and `Thesauri Obliti Junior`. Leave it out for the main list. |
+| `part` | no | Part label inside a series, such as `English` or `Swedish`. Shown even when that part has one book. Leave it out when the series has no parts. |
 | `cover` | yes | Path to the JPG, relative to `index.html`, such as `images/my-book.jpg`. |
 | `coverWebp` | no | Path to the WebP. Browsers that understand it will use this and fall back to `cover`. |
 | `coverAlt` | no | A short description of the cover image. If you leave it out, the page uses “Cover of {title} by {author}”. |

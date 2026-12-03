@@ -30,9 +30,7 @@
         booksEl.appendChild(empty);
         return;
       }
-      books.forEach(function (book, index) {
-        booksEl.appendChild(renderBook(book, index === 0));
-      });
+      renderLibrary(books);
     })
     .catch(function () {
       booksEl.textContent = "";
@@ -45,7 +43,72 @@
       booksEl.removeAttribute("aria-busy");
     });
 
-  function renderBook(book, isFirst) {
+  function renderLibrary(books) {
+    var groups = [];
+    books.forEach(function (book) {
+      var series = book.series ? String(book.series).trim() : "";
+      var part = book.part ? String(book.part).trim() : "";
+      var group = groups[groups.length - 1];
+      if (!group || group.series !== series) {
+        group = { series: series, parts: [] };
+        groups.push(group);
+      }
+      var partGroup = group.parts[group.parts.length - 1];
+      if (!partGroup || partGroup.name !== part) {
+        partGroup = { name: part, books: [] };
+        group.parts.push(partGroup);
+      }
+      partGroup.books.push(book);
+    });
+
+    var seenFirst = false;
+    groups.forEach(function (group) {
+      if (!group.series) {
+        group.parts.forEach(function (partGroup) {
+          partGroup.books.forEach(function (book) {
+            booksEl.appendChild(renderBook(book, !seenFirst));
+            seenFirst = true;
+          });
+        });
+        return;
+      }
+
+      var section = document.createElement("section");
+      section.className = "series";
+      var heading = document.createElement("h2");
+      heading.className = "series-heading";
+      var headingText = document.createElement("span");
+      headingText.textContent = group.series;
+      heading.appendChild(headingText);
+      section.appendChild(heading);
+
+      var namedParts = group.parts.some(function (partGroup) {
+        return partGroup.name;
+      });
+      group.parts.forEach(function (partGroup) {
+        var parent = section;
+        var level = "h3";
+        if (namedParts && partGroup.name) {
+          var partEl = document.createElement("section");
+          partEl.className = "part";
+          var partHeading = document.createElement("h3");
+          partHeading.className = "part-heading";
+          partHeading.textContent = partGroup.name;
+          partEl.appendChild(partHeading);
+          section.appendChild(partEl);
+          parent = partEl;
+          level = "h4";
+        }
+        partGroup.books.forEach(function (book) {
+          parent.appendChild(renderBook(book, !seenFirst, level));
+          seenFirst = true;
+        });
+      });
+      booksEl.appendChild(section);
+    });
+  }
+
+  function renderBook(book, isFirst, headingLevel) {
     var article = document.createElement("article");
     article.className = "book";
 
@@ -73,7 +136,7 @@
     var body = document.createElement("div");
     body.className = "book-body";
 
-    var title = document.createElement("h3");
+    var title = document.createElement(headingLevel || "h3");
     title.textContent = book.title || "Untitled";
     body.appendChild(title);
 
