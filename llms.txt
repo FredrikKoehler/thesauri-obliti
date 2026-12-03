@@ -13,6 +13,7 @@ The year on a book is the year of original publication. The catalog does not rec
 ## Catalog
 
 - [Home](/): Every book, in the HTML of the homepage.
+- [About](/about/): The imprint, in the publisher's own words.
 - [books.json](/books.json): The same catalog as JSON.
 
 ## Books

@@ -82,9 +82,9 @@ That is the same notation as the back-cover blurb. Do not put tags such as `<em>
 
 ## Search and agents
 
-`robots.txt` allows the site and points at `sitemap.xml`. The sitemap lists the homepage, `books.json`, and `llms.txt`. It does not list `/#slug` addresses, and it does not list per-book paths. Those addresses are not separate pages.
+`robots.txt` allows the site and points at `sitemap.xml`. The sitemap lists the homepage, the About page, `books.json`, and `llms.txt`. It does not list `/#slug` addresses, and it does not list per-book paths. Those addresses are not separate pages.
 
-`llms.txt` is a short description of the imprint and the catalog, generated from `books.json`. The footer links to `books.json`. The homepage head also points at `llms.txt`.
+`llms.txt` is a short description of the imprint and the catalog, generated from `books.json`. The footer links to the About page and to `books.json`. The homepage head also points at `llms.txt`.
 
 The schema.org `Book` data is generated into the page from the same file. Each book names Thesauri Obliti as the publisher of this edition. The original year is recorded on the original work, not as the publication date of this edition. The catalog has no ISBNs. An empty `amazon` field is shown as **Coming soon** and is not described as an offer for sale.
 
