@@ -40,13 +40,14 @@ magick original.png -resize 840x -strip -quality 78 images/my-book.webp
 | `illustrator` | no | The illustrator, when the book contains their pictures. This is not the cover artist. It is recorded for schema.org and for `llms.txt`. It does not add a line to the card. |
 | `year` | yes | Year of first publication, as a number. This is the original year. It is not the date of the Thesauri Obliti edition. The build does not invent an edition date. |
 | `lang` | no | `en` (the default) or `sv`. A Swedish book is marked `lang="sv"` in the HTML, and `inLanguage` in the schema is `sv`. |
-| `series` | no | Series heading, exactly as it should read. Current series are `Svenska samlingen` and `Thesauri Obliti Junior`. Leave it out for the main list. |
+| `series` | no | Series heading, exactly as it should read. Shown on the book card, and as the group heading when books that share it sit together. Current series are `Svenska samlingen`, `Thesauri Obliti Junior`, and `Arcana`. Leave it out for the main list. The heading is a link target, `/#svenska-samlingen`, `/#thesauri-obliti-junior`, `/#arcana`. |
 | `part` | no | Part label inside a series, such as `English` or `Swedish`. Shown even when that part has one book. Leave it out when the series has no parts. |
 | `cover` | yes | Path to the JPG, relative to `index.html`, such as `images/my-book.jpg`. |
 | `coverWebp` | no | Path to the WebP. Browsers that understand it will use this and fall back to `cover`. |
 | `coverAlt` | no | A short description of the cover image. If you leave it out, the page uses “Cover of {title} by {author}”. |
 | `description` | yes | The blurb. See italics and paragraphs below. |
-| `amazon` | yes | The full Amazon URL, starting with `https://`. Use `""` until the book is for sale. An empty URL is shown as **Coming soon**, not as a link. |
+| `upcoming` | no | Set to `true` for a title that is only announced. A Swedish book then shows **Kommande** instead of **Coming soon**. There is still no buy link, and the catalog still has no ISBN, price, or publication date for the edition. `year` stays the year of the original publication. Leave the field out for every other book. |
+| `amazon` | yes | The full Amazon URL, starting with `https://`. Use `""` until the book is for sale. An empty URL is shown as **Coming soon**, or as **Kommande** when `upcoming` is true on a Swedish book, not as a link. |
 
 Example:
 
@@ -86,7 +87,7 @@ That is the same notation as the back-cover blurb. Do not put tags such as `<em>
 
 `llms.txt` is a short description of the imprint and the catalog, generated from `books.json`. The footer links to the About page and to `books.json`. The homepage head also points at `llms.txt`.
 
-The schema.org `Book` data is generated into the page from the same file. Each book names Thesauri Obliti as the publisher of this edition. The original year is recorded on the original work, not as the publication date of this edition. The catalog has no ISBNs. An empty `amazon` field is shown as **Coming soon** and is not described as an offer for sale.
+The schema.org `Book` data is generated into the page from the same file. Each book names Thesauri Obliti as the publisher of this edition. The original year is recorded on the original work, not as the publication date of this edition. The catalog has no ISBNs. An empty `amazon` field is shown as **Coming soon**, or as **Kommande** for a Swedish book with `upcoming` set, and is not described as an offer for sale.
 
 ## GitHub Pages
 

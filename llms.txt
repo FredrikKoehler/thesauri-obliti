@@ -1,6 +1,6 @@
 # Thesauri Obliti
 
-> Thesauri Obliti is a small imprint for forgotten older fantasy, science fiction, and gothic books, newly edited for readability, with new forewords and covers, and sold as print-on-demand.
+> Thesauri Obliti is a small imprint for forgotten older fantasy, science fiction, and gothic books, newly edited for readability, with new forewords and covers, and sold as print-on-demand. The series Arcana brings back older Swedish translations of philosophical, religious, and esoteric works.
 
 Base URL: https://thesauriobliti.com/
 
@@ -30,3 +30,5 @@ Each link is a section of the homepage, not a separate document.
 - [The Cuckoo Clock](/#cuckoo-clock): Mrs. Molesworth, 1877. Series: Thesauri Obliti Junior. Part: English. English. Not listed for sale.
 - [Länge, länge, sedan …](/#lange-lange-sedan): Anna Wahlenberg, 1903. Original title: Länge, länge, sedan … Sagor. Illustrations by John Bauer. Series: Thesauri Obliti Junior. Part: Swedish. Swedish. Not listed for sale.
 - [Lille Lapp-Natti](/#lille-lapp-natti): Laura Fitinghoff, 1904. Original title: Lille Lapp-Natti och hans fostersystrar. Series: Thesauri Obliti Junior. Part: Swedish. Swedish. Not listed for sale.
+- [Kalīlah. Första bandet](/#kalilah-1): Kāshifī, 1938. Series: Arcana. Upcoming. Swedish. Not listed for sale.
+- [Den äkta urkunden](/#den-akta-urkunden): Chuangtse, 1924. Series: Arcana. Upcoming. Swedish. Not listed for sale.
