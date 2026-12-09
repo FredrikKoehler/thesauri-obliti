@@ -130,6 +130,25 @@ img {
   line-height: 1.5;
 }
 
+.intro p + p {
+  margin-top: 0.9rem;
+}
+
+.intro a {
+  color: var(--navy);
+  text-underline-offset: 0.18em;
+}
+
+.intro a:hover,
+.intro a:focus-visible {
+  color: var(--navy-soft);
+}
+
+.intro a:focus-visible {
+  outline: 2px solid var(--navy);
+  outline-offset: 3px;
+}
+
 .library {
   max-width: 62rem;
   margin: 0 auto;
@@ -159,6 +178,7 @@ img {
 
 .series {
   margin-top: 2.15rem;
+  scroll-margin-top: 1.5rem;
 }
 
 .series-heading {
@@ -273,6 +293,16 @@ img {
 .permalink:focus-visible {
   outline: 2px solid var(--navy);
   outline-offset: 3px;
+}
+
+.in-series {
+  margin: 0 0 0.45rem;
+  font-family: var(--sans);
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--muted);
 }
 
 .subtitle {
@@ -425,6 +455,53 @@ img {
   line-height: 1.55;
 }
 
+.about .strand {
+  margin-top: 2.2rem;
+  padding-top: 1.6rem;
+  border-top: 1px solid var(--rule);
+}
+
+.about h2 {
+  margin: 0 0 0.95rem;
+  font-family: var(--display);
+  font-weight: 500;
+  font-size: clamp(1.9rem, 3.2vw, 2.45rem);
+  line-height: 1.08;
+  letter-spacing: 0.012em;
+  color: var(--navy);
+  text-align: center;
+  text-wrap: balance;
+}
+
+.about ul {
+  margin: 0 0 0.85rem;
+  padding-left: 1.2rem;
+}
+
+.about li {
+  margin: 0.15rem 0;
+  padding-left: 0.2rem;
+}
+
+.about li::marker {
+  color: var(--navy);
+}
+
+.about a {
+  color: var(--navy);
+  text-underline-offset: 0.18em;
+}
+
+.about a:hover,
+.about a:focus-visible {
+  color: var(--navy-soft);
+}
+
+.about a:focus-visible {
+  outline: 2px solid var(--navy);
+  outline-offset: 3px;
+}
+
 .about p:last-child {
   margin-bottom: 0;
 }
@@ -468,7 +545,8 @@ img {
     padding: 1.4rem 1.25rem 2.4rem;
   }
 
-  .about p {
+  .about p,
+  .about ul {
     font-size: 1.15rem;
   }
 }

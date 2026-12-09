@@ -83,6 +83,24 @@ def year_text(book: dict) -> str:
     return text
 
 
+def is_upcoming(book: dict) -> bool:
+    if "upcoming" not in book:
+        return False
+    if book.get("upcoming") is not True:
+        fail(book, "upcoming must be true, or left out")
+    return True
+
+
+def status_label(book: dict) -> str:
+    """Unpublished titles have no buy link. Swedish upcoming titles say Kommande.
+
+    Every other unpublished book keeps the existing Coming soon line.
+    """
+    if is_upcoming(book) and language(book) == "sv":
+        return "Kommande"
+    return "Coming soon"
+
+
 def amazon_url(book: dict) -> str:
     url = str(book.get("amazon") or "").strip()
     if not url:
@@ -132,6 +150,8 @@ def validate(books: list[dict]) -> None:
         language(book)
         original_title(book)
         illustrator_name(book)
+        if is_upcoming(book) and amazon_url(book):
+            fail(book, "an upcoming book has no buy link")
         amazon_url(book)
 
 
@@ -166,6 +186,20 @@ def cover_alt(book: dict) -> str:
     if author:
         return f"Cover of {title} by {author}"
     return f"Cover of {title}"
+
+
+def series_name(book: dict) -> str:
+    return str(book.get("series") or "").strip()
+
+
+def series_id(name: str) -> str:
+    text = name.lower()
+    for src, dst in (("å", "a"), ("ä", "a"), ("ö", "o"), ("é", "e")):
+        text = text.replace(src, dst)
+    slug = re.sub(r"[^a-z0-9]+", "-", text).strip("-")
+    if not SLUG_RE.match(slug):
+        raise SystemExit(f"Series {name!r} needs a link id of lowercase letters, numbers, and hyphens")
+    return slug
 
 
 def group_books(books: list[dict]) -> list[dict]:
@@ -209,6 +243,9 @@ def render_book(book: dict, pad: int, is_first: bool, heading: str) -> str:
         lines.append(f"{i2}</picture>")
     lines.append(f"{i1}</figure>")
     lines.append(f'{i1}<div class="book-body">')
+    series = series_name(book)
+    if series:
+        lines.append(f'{i2}<p class="in-series">{esc_text(series)}</p>')
     lines.append(
         f'{i2}<{heading}><a class="permalink" href="#{esc_attr(slug)}">'
         f"{esc_text(title)}</a></{heading}>"
@@ -253,7 +290,7 @@ def render_book(book: dict, pad: int, is_first: bool, heading: str) -> str:
             f"Buy on Amazon</a>"
         )
     else:
-        lines.append(f'{i2}<p class="soon">Coming soon</p>')
+        lines.append(f'{i2}<p class="soon">{esc_text(status_label(book))}</p>')
     lines.append(f"{i1}</div>")
     lines.append(f"{p}</article>")
     return "\n".join(lines)
@@ -277,8 +314,14 @@ def render_library(books: list[dict], page_ids: set[str]) -> str:
             continue
         members = [book for part in group["parts"] for book in part["books"]]
         swedish = all(language(book) == "sv" for book in members)
-        series_attrs = ' class="series" lang="sv"' if swedish else ' class="series"'
-        lines.append(f"        <section{series_attrs}>")
+        anchor = series_id(group["series"])
+        if anchor in used or anchor in page_ids:
+            raise SystemExit(f"Series id {anchor} is already used on the page")
+        used.add(anchor)
+        lang_attr = ' lang="sv"' if swedish else ""
+        lines.append(
+            f'        <section class="series" id="{esc_attr(anchor)}"{lang_attr}>'
+        )
         lines.append(
             '          <h2 class="series-heading"><span>'
             f"{esc_text(group['series'])}</span></h2>"
@@ -368,7 +411,9 @@ def render_jsonld(books: list[dict]) -> str:
         "url": f"{SITE}/",
         "description": (
             "A small imprint for forgotten older fantasy, science fiction, "
-            "and gothic books, newly edited, with new forewords and covers."
+            "and gothic books, newly edited, with new forewords and covers. "
+            "The series Arcana brings back older Swedish translations of "
+            "philosophical, religious, and esoteric works."
         ),
     }
     page = {
@@ -379,7 +424,8 @@ def render_jsonld(books: list[dict]) -> str:
         "description": (
             "Thesauri Obliti publishes forgotten older fantasy, science fiction, "
             "and gothic books, newly edited for readability, with new forewords "
-            "and covers. Print-on-demand."
+            "and covers. Print-on-demand. The series Arcana brings back older "
+            "Swedish translations of philosophical, religious, and esoteric works."
         ),
         "inLanguage": "en",
         "publisher": {"@id": ORG_ID},
@@ -428,6 +474,8 @@ def book_note(book: dict) -> str:
         notes.append(f"Series: {series}")
     if part:
         notes.append(f"Part: {part}")
+    if is_upcoming(book):
+        notes.append("Upcoming")
     notes.append("Swedish" if language(book) == "sv" else "English")
     url = amazon_url(book)
     if url:
@@ -442,7 +490,7 @@ def render_llms(books: list[dict]) -> str:
     lines = [
         "# Thesauri Obliti",
         "",
-        "> Thesauri Obliti is a small imprint for forgotten older fantasy, science fiction, and gothic books, newly edited for readability, with new forewords and covers, and sold as print-on-demand.",
+        "> Thesauri Obliti is a small imprint for forgotten older fantasy, science fiction, and gothic books, newly edited for readability, with new forewords and covers, and sold as print-on-demand. The series Arcana brings back older Swedish translations of philosophical, religious, and esoteric works.",
         "",
         "Base URL: https://thesauriobliti.com/",
         "",
@@ -570,13 +618,20 @@ def verify(html: str, llms: str, books: list[dict]) -> None:
                 raise SystemExit(f'{title}: Swedish book is not marked lang="sv"')
         elif " lang=" in opening:
             raise SystemExit(f"{title}: English book is marked with a language")
+        series = series_name(book)
+        if series:
+            if f'<p class="in-series">{esc_text(series)}</p>' not in article:
+                raise SystemExit(f"{title}: the series is not shown on the card")
+        elif "in-series" in article:
+            raise SystemExit(f"{title}: series was invented on the card")
         if amazon_url(book):
             if "Buy on Amazon" not in article:
                 raise SystemExit(f"{title}: missing the Amazon link")
             buys += 1
         else:
-            if '<p class="soon">Coming soon</p>' not in article:
-                raise SystemExit(f"{title}: an empty amazon field must say Coming soon")
+            label = status_label(book)
+            if f'<p class="soon">{label}</p>' not in article:
+                raise SystemExit(f"{title}: an empty amazon field must say {label}")
             if "amazon." in article.lower() or "Buy on Amazon" in article:
                 raise SystemExit(f"{title}: empty amazon was turned into a sale")
             soon += 1
@@ -587,10 +642,18 @@ def verify(html: str, llms: str, books: list[dict]) -> None:
 
     if '<h2 class="series-heading"><span>Svenska samlingen</span></h2>' not in html:
         raise SystemExit("Svenska samlingen heading is missing")
-    if '<section class="series" lang="sv">' not in html:
+    if '<section class="series" id="svenska-samlingen" lang="sv">' not in html:
         raise SystemExit("Svenska samlingen should be marked lang=\"sv\"")
     if '<h2 class="series-heading"><span>Thesauri Obliti Junior</span></h2>' not in html:
         raise SystemExit("Junior heading is missing")
+    if '<section class="series" id="thesauri-obliti-junior">' not in html:
+        raise SystemExit("Junior series is missing its anchor")
+    if '<h2 class="series-heading"><span>Arcana</span></h2>' not in html:
+        raise SystemExit("Arcana heading is missing")
+    if '<section class="series" id="arcana" lang="sv">' not in html:
+        raise SystemExit("Arcana should be a Swedish series with an anchor")
+    if 'href="#arcana"' not in html:
+        raise SystemExit("The landing page does not link to Arcana")
     if '<h3 class="part-heading">English</h3>' not in html or '<h3 class="part-heading">Swedish</h3>' not in html:
         raise SystemExit("Junior part headings are missing")
 

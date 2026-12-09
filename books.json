@@ -146,5 +146,33 @@
     "coverAlt": "a young Sami woman seen from behind on skis, with ski poles and an upright leather cradle holding a swaddled baby on her back, looking out over snowy fells at dusk toward a distant village with a church spire.",
     "description": "På godset Bohult i Skåne väntar systrarna Eva, Ester och Nicka på att mamma, grevinnan, ska komma hem från Lappland med en liten ny bror. Men den lille nykomlingen är Natti, en föräldralös lappgosse som grevinnan tagit till fosterson, och med honom kommer hans moster, lappkvinnan Zulamit.\n\nTillsammans med kusinerna på Kullarp bygger barnen upp sin egen lilla gård, »Sotafors», och räddar en misshandlad valp och en fattig familj i skogskojan. När grevinnan sedan dör ger sig Zulamit en morgon av med Natti, tillbaka upp till fjällen.\n\nLaura Fitinghoffs *Lille Lapp-Natti och hans fostersystrar* kom ut 1904 med tio teckningar av Hilma af Klint. Det är en bortglömd svensk barnberättelse om barnens lekar, djuren och naturen.\n\nEn utgåva i Thesauri Obliti Junior, den svenska delen.",
     "amazon": ""
+  },
+  {
+    "title": "Kalīlah. Första bandet",
+    "slug": "kalilah-1",
+    "author": "Kāshifī",
+    "year": 1938,
+    "lang": "sv",
+    "series": "Arcana",
+    "upcoming": true,
+    "cover": "images/kalilah-1.jpg",
+    "coverWebp": "images/kalilah-1.webp",
+    "coverAlt": "Omslag till Kalīlah, första bandet: ett lejon lutar sig över en stenbrunn och ser sin spegelbild i vattnet, bredvid sitter en hare, i guld och blått under en natthimmel.",
+    "description": "*Kalīlah. Första bandet* (Lund 1938) är det första av tre band i Eric Hermelins översättning från persiskan. Förlagan är Kāshifīs *Anwār-i Suhaylī*, en version av fabelkretsen Kalila och Dimna som går tillbaka till den indiska Panchatantra, och bandet rymmer böckerna 1–2: ramberättelsen, lejonet och tjuren Shanzabah, schakalerna Kalīlah och Dimnah, samt haren som lurar lejonet med dess spegelbild i brunnen. Hermelin (1860–1944) var svensk baron och en excentrisk översättare av persisk mystik.\n\nEn kommande utgåva i serien Arcana.",
+    "amazon": ""
+  },
+  {
+    "title": "Den äkta urkunden",
+    "slug": "den-akta-urkunden",
+    "author": "Chuangtse",
+    "year": 1924,
+    "lang": "sv",
+    "series": "Arcana",
+    "upcoming": true,
+    "cover": "images/den-akta-urkunden.jpg",
+    "coverWebp": "images/den-akta-urkunden.webp",
+    "coverAlt": "Omslag till Den äkta urkunden: en jättelik gammal ek vid ett jordaltare i guldlinjer mot en mörk natthimmel, en snickare med yxa och två lärlingar går förbi.",
+    "description": "*Den äkta urkunden* av Chuangtse (Zhuangzi) utkom 1924 på Birkagårdens förlag i Stockholm, översatt direkt från kinesiskan och utgiven av missionären och sinologen Erik Folke (1862–1939). Boken rymmer de sju inre böckerna och är den enda svenska översättningen av dem i deras helhet. Den nyare svenska utgåvan från 2020 är ett urval.\n\nEn kommande utgåva i serien Arcana.",
+    "amazon": ""
   }
 ]
