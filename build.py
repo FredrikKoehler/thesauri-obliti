@@ -92,13 +92,18 @@ def is_upcoming(book: dict) -> bool:
 
 
 def status_label(book: dict) -> str:
-    """Unpublished titles have no buy link. Swedish upcoming titles say Kommande.
+    """Unpublished titles have no buy link. Announced titles say Forthcoming.
 
     Every other unpublished book keeps the existing Coming soon line.
     """
-    if is_upcoming(book) and language(book) == "sv":
-        return "Kommande"
+    if is_upcoming(book):
+        return "Forthcoming"
     return "Coming soon"
+
+
+def in_swedish_note(book: dict) -> bool:
+    """Arcana cards are written in English. A Swedish edition says so on the card."""
+    return language(book) == "sv" and series_name(book) == "Arcana"
 
 
 def amazon_url(book: dict) -> str:
@@ -263,14 +268,18 @@ def render_book(book: dict, pad: int, is_first: bool, heading: str) -> str:
         )
     author = str(book.get("author") or "").strip()
     year = year_text(book)
-    if author or year:
-        bits = []
-        if author:
-            bits.append(f'<span class="author">{esc_text(author)}</span>')
-        if author and year:
+    bits = []
+    if author:
+        bits.append(f'<span class="author">{esc_text(author)}</span>')
+    if author and year:
+        bits.append('<span class="sep" aria-hidden="true">·</span>')
+    if year:
+        bits.append(f'<span class="year">{esc_text(year)}</span>')
+    if in_swedish_note(book):
+        if bits:
             bits.append('<span class="sep" aria-hidden="true">·</span>')
-        if year:
-            bits.append(f'<span class="year">{esc_text(year)}</span>')
+        bits.append('<span class="edition" lang="en">In Swedish</span>')
+    if bits:
         lines.append(f'{i2}<p class="byline">{"".join(bits)}</p>')
     paragraphs = []
     for part in re.split(r"\n\s*\n", str(book.get("description") or "")):
@@ -278,7 +287,8 @@ def render_book(book: dict, pad: int, is_first: bool, heading: str) -> str:
         if text:
             paragraphs.append(f"{i3}<p>{rich(text)}</p>")
     if paragraphs:
-        lines.append(f'{i2}<div class="blurb">')
+        blurb_lang = ' lang="en"' if in_swedish_note(book) else ""
+        lines.append(f'{i2}<div class="blurb"{blurb_lang}>')
         lines.extend(paragraphs)
         lines.append(f"{i2}</div>")
     url = amazon_url(book)
@@ -411,9 +421,7 @@ def render_jsonld(books: list[dict]) -> str:
         "url": f"{SITE}/",
         "description": (
             "A small imprint for forgotten older fantasy, science fiction, "
-            "and gothic books, newly edited, with new forewords and covers. "
-            "The series Arcana brings back older Swedish translations of "
-            "philosophical, religious, and esoteric works."
+            "and gothic books, newly edited, with new forewords and covers."
         ),
     }
     page = {
@@ -424,8 +432,7 @@ def render_jsonld(books: list[dict]) -> str:
         "description": (
             "Thesauri Obliti publishes forgotten older fantasy, science fiction, "
             "and gothic books, newly edited for readability, with new forewords "
-            "and covers. Print-on-demand. The series Arcana brings back older "
-            "Swedish translations of philosophical, religious, and esoteric works."
+            "and covers. Print-on-demand."
         ),
         "inLanguage": "en",
         "publisher": {"@id": ORG_ID},
@@ -475,7 +482,7 @@ def book_note(book: dict) -> str:
     if part:
         notes.append(f"Part: {part}")
     if is_upcoming(book):
-        notes.append("Upcoming")
+        notes.append("Forthcoming")
     notes.append("Swedish" if language(book) == "sv" else "English")
     url = amazon_url(book)
     if url:
@@ -490,7 +497,7 @@ def render_llms(books: list[dict]) -> str:
     lines = [
         "# Thesauri Obliti",
         "",
-        "> Thesauri Obliti is a small imprint for forgotten older fantasy, science fiction, and gothic books, newly edited for readability, with new forewords and covers, and sold as print-on-demand. The series Arcana brings back older Swedish translations of philosophical, religious, and esoteric works.",
+        "> Thesauri Obliti is a small imprint for forgotten older fantasy, science fiction, and gothic books, newly edited for readability, with new forewords and covers, and sold as print-on-demand. The series Arcana brings back rare philosophical, religious, and esoteric works, chiefly older Swedish translations, alongside hard-to-find texts in English.",
         "",
         "Base URL: https://thesauriobliti.com/",
         "",
@@ -624,6 +631,13 @@ def verify(html: str, llms: str, books: list[dict]) -> None:
                 raise SystemExit(f"{title}: the series is not shown on the card")
         elif "in-series" in article:
             raise SystemExit(f"{title}: series was invented on the card")
+        if in_swedish_note(book):
+            if '<span class="edition" lang="en">In Swedish</span>' not in article:
+                raise SystemExit(f"{title}: missing the In Swedish note")
+            if '<div class="blurb" lang="en">' not in article:
+                raise SystemExit(f"{title}: the English blurb is not marked lang=\"en\"")
+        elif "In Swedish" in article:
+            raise SystemExit(f"{title}: an In Swedish note was added in error")
         if amazon_url(book):
             if "Buy on Amazon" not in article:
                 raise SystemExit(f"{title}: missing the Amazon link")
@@ -654,6 +668,15 @@ def verify(html: str, llms: str, books: list[dict]) -> None:
         raise SystemExit("Arcana should be a Swedish series with an anchor")
     if 'href="#arcana"' not in html:
         raise SystemExit("The landing page does not link to Arcana")
+    original_intro = (
+        "Older fantasy, science fiction, and gothic books that have slipped out of view, "
+        "brought back into print. Each volume is newly edited for readability, with a new "
+        "foreword and a new cover, and sold as print-on-demand."
+    )
+    if original_intro not in html:
+        raise SystemExit("The original landing intro was rewritten")
+    if ">Explore Arcana</a>" not in html:
+        raise SystemExit("The landing page is missing the Explore Arcana link")
     if '<h3 class="part-heading">English</h3>' not in html or '<h3 class="part-heading">Swedish</h3>' not in html:
         raise SystemExit("Junior part headings are missing")
 
