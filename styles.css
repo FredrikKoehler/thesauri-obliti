@@ -381,6 +381,39 @@ img {
   color: var(--muted);
 }
 
+/* The EPUB stays the filled button. The PDF is a text link beside it,
+   or under it when the row wraps. Neither file is inside the form. */
+.downloads {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.7rem 1.05rem;
+  margin-top: 1.45rem;
+}
+
+.downloads .buy {
+  margin-top: 0;
+}
+
+.read-pdf {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 1.15rem;
+  line-height: 1.3;
+  color: var(--navy);
+  text-underline-offset: 0.18em;
+}
+
+.read-pdf:hover,
+.read-pdf:focus-visible {
+  color: var(--navy-soft);
+}
+
+.read-pdf:focus-visible {
+  outline: 2px solid var(--navy);
+  outline-offset: 3px;
+}
+
 /* The free EPUB uses the same button as a sale. The list under it is
    voluntary, and the file is not inside the form. */
 .newsletter {
