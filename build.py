@@ -102,8 +102,23 @@ def status_label(book: dict) -> str:
 
 
 def in_swedish_note(book: dict) -> bool:
-    """Arcana cards are written in English. A Swedish edition says so on the card."""
+    """A Swedish Arcana edition says so on the card, in English."""
     return language(book) == "sv" and series_name(book) == "Arcana"
+
+
+def arcana_blurb_in_english(book: dict) -> bool:
+    """Mark an Arcana blurb as English only while the copy itself is English.
+
+    The card note stays "In Swedish". A description that closes like the
+    other Swedish cards inherits lang="sv" from the article.
+    """
+    if not in_swedish_note(book):
+        return False
+    text = str(book.get("description") or "")
+    swedish_close = (
+        "En kommande utgåva i serien" in text or "En utgåva i serien" in text
+    )
+    return not swedish_close
 
 
 def amazon_url(book: dict) -> str:
@@ -287,7 +302,7 @@ def render_book(book: dict, pad: int, is_first: bool, heading: str) -> str:
         if text:
             paragraphs.append(f"{i3}<p>{rich(text)}</p>")
     if paragraphs:
-        blurb_lang = ' lang="en"' if in_swedish_note(book) else ""
+        blurb_lang = ' lang="en"' if arcana_blurb_in_english(book) else ""
         lines.append(f'{i2}<div class="blurb"{blurb_lang}>')
         lines.extend(paragraphs)
         lines.append(f"{i2}</div>")
@@ -634,8 +649,12 @@ def verify(html: str, llms: str, books: list[dict]) -> None:
         if in_swedish_note(book):
             if '<span class="edition" lang="en">In Swedish</span>' not in article:
                 raise SystemExit(f"{title}: missing the In Swedish note")
-            if '<div class="blurb" lang="en">' not in article:
-                raise SystemExit(f"{title}: the English blurb is not marked lang=\"en\"")
+            english_blurb = '<div class="blurb" lang="en">' in article
+            if arcana_blurb_in_english(book):
+                if not english_blurb:
+                    raise SystemExit(f'{title}: the English blurb is not marked lang="en"')
+            elif english_blurb:
+                raise SystemExit(f'{title}: the Swedish blurb is marked lang="en"')
         elif "In Swedish" in article:
             raise SystemExit(f"{title}: an In Swedish note was added in error")
         if amazon_url(book):
