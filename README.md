@@ -16,7 +16,7 @@ Then visit `http://localhost:8000`. The catalog is in the HTML, so it is still t
 
 ## Add a book
 
-1. Export a cover about **800 pixels wide** (anywhere from 600 to 900 is fine), as both JPG and WebP, and put the files in `images/`. The painting on the current cover is `images/after-london.jpg` (840×1260) and `images/after-london.webp`.
+1. Export a cover about **800 pixels wide** (anywhere from 600 to 900 is fine), as both JPG and WebP, and put the files in `images/`. The painting on the current cover is `images/after-london.jpg` (1200×1855) and `images/after-london.webp`.
 2. Add an object to the array in `books.json`. The page lists books in that order. Books with the same `series` are grouped under that heading. A `part` adds a label inside the series, including when the part has only one book. Leave both out for the main list, which stays under The Library with no series name. Give the book a `slug` so it has a stable link.
 3. Run `python3 build.py`. It rewrites the library in `index.html` and rewrites `llms.txt`. Do not edit those generated parts by hand. `python3 build.py --check` fails if they have drifted from `books.json`.
 4. Commit `books.json`, `index.html`, and `llms.txt`, and push to `main`. GitHub Pages will publish the change.
