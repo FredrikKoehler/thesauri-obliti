@@ -15,14 +15,21 @@ import difflib
 import json
 import re
 import sys
+import zipfile
 from html import unescape
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 SITE = "https://thesauriobliti.com"
 ORG_ID = f"{SITE}/#organization"
+NEWSLETTER_ACTION = "https://buttondown.com/api/emails/embed-subscribe/thesauriobliti"
+NEWSLETTER_NOTE = (
+    "Entirely optional. The EPUB is free to download without an address. "
+    "Subscribers receive a future e-book edition free at launch."
+)
 SLUG_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 AMAZON_RE = re.compile(r"^https?://", re.IGNORECASE)
+EPUB_RE = re.compile(r"^books/[a-z0-9]+(?:-[a-z0-9]+)*\.epub$")
 ITALIC_RE = re.compile(r"\*([^*]+)\*")
 REQUIRED = ("title", "slug", "author", "year", "cover", "description", "amazon")
 BANNED = ("isbn", "isbn13", "gtin", "gtin13", "price", "offers", "offer")
@@ -130,6 +137,30 @@ def amazon_url(book: dict) -> str:
     return url
 
 
+def epub_path(book: dict) -> str:
+    """A free file on this site. It is not a sale and not a separate page."""
+    if "epub" not in book:
+        return ""
+    path = str(book.get("epub") or "").strip()
+    if not path:
+        fail(book, "epub is empty")
+    if not EPUB_RE.match(path):
+        fail(book, "epub must be a site path such as books/after-london.epub")
+    slug = str(book.get("slug") or "").strip()
+    if not slug or path != f"books/{slug}.epub":
+        fail(book, "epub path must be books/{slug}.epub")
+    file = ROOT / path
+    if not file.is_file():
+        fail(book, f"{path} is missing")
+    try:
+        with zipfile.ZipFile(file) as archive:
+            if archive.read("mimetype") != b"application/epub+zip":
+                fail(book, f"{path} is not an EPUB")
+    except (zipfile.BadZipFile, KeyError) as err:
+        fail(book, f"{path} is not an EPUB ({err})")
+    return path
+
+
 def plain_paragraphs(description: str) -> list[str]:
     paragraphs = []
     for part in re.split(r"\n\s*\n", description):
@@ -172,7 +203,10 @@ def validate(books: list[dict]) -> None:
         illustrator_name(book)
         if is_upcoming(book) and amazon_url(book):
             fail(book, "an upcoming book has no buy link")
+        if is_upcoming(book) and epub_path(book):
+            fail(book, "an upcoming book has no download")
         amazon_url(book)
+        epub_path(book)
 
 
 def esc_text(value: object) -> str:
@@ -307,6 +341,7 @@ def render_book(book: dict, pad: int, is_first: bool, heading: str) -> str:
         lines.extend(paragraphs)
         lines.append(f"{i2}</div>")
     url = amazon_url(book)
+    epub = epub_path(book)
     if url:
         label = f"Buy {title} on Amazon" if title else "Buy on Amazon"
         lines.append(
@@ -314,7 +349,12 @@ def render_book(book: dict, pad: int, is_first: bool, heading: str) -> str:
             f'rel="noopener noreferrer" aria-label="{esc_attr(label)}">'
             f"Buy on Amazon</a>"
         )
-    else:
+    if epub:
+        lines.extend(render_download(book, pad + 4))
+        # The file is already linked. The form below is voluntary and does
+        # not wrap that link. Buttondown needs a normal POST navigation.
+        lines.extend(render_newsletter(book, pad + 4))
+    if not url and not epub:
         lines.append(f'{i2}<p class="soon">{esc_text(status_label(book))}</p>')
     lines.append(f"{i1}</div>")
     lines.append(f"{p}</article>")
@@ -368,6 +408,50 @@ def render_library(books: list[dict], page_ids: set[str]) -> str:
                     seen_first = True
         lines.append("        </section>")
     return "\n".join(lines) + "\n"
+
+
+def render_download(book: dict, pad: int) -> list[str]:
+    p = " " * pad
+    epub = epub_path(book)
+    title = str(book.get("title") or "").strip()
+    filename = Path(epub).name
+    label = f"Download {title} as a free EPUB" if title else "Download the EPUB"
+    return [
+        (
+            f'{p}<a class="buy download" href="{esc_attr(epub)}" '
+            f'download="{esc_attr(filename)}" '
+            f'aria-label="{esc_attr(label)}">Download the EPUB</a>'
+        )
+    ]
+
+
+def render_newsletter(book: dict, pad: int) -> list[str]:
+    """Plain HTML POST. Do not submit this form with fetch."""
+    p = " " * pad
+    i1 = " " * (pad + 2)
+    i2 = " " * (pad + 4)
+    slug = str(book["slug"]).strip()
+    field = f"{slug}-email"
+    note = f"{field}-note"
+    lang = ' lang="en"' if language(book) == "sv" else ""
+    return [
+        (
+            f'{p}<form class="newsletter"{lang} '
+            f'action="{NEWSLETTER_ACTION}" method="post">'
+        ),
+        f'{i1}<p id="{esc_attr(note)}">{esc_text(NEWSLETTER_NOTE)}</p>',
+        f'{i1}<label for="{esc_attr(field)}">Email address</label>',
+        f'{i1}<div class="newsletter-fields">',
+        (
+            f'{i2}<input id="{esc_attr(field)}" type="email" name="email" required '
+            f'autocomplete="email" inputmode="email" spellcheck="false" '
+            f'aria-describedby="{esc_attr(note)}">'
+        ),
+        f'{i2}<input type="hidden" value="1" name="embed">',
+        f'{i2}<button type="submit">Subscribe</button>',
+        f"{i1}</div>",
+        f"{p}</form>",
+    ]
 
 
 def person(name: str) -> dict:
@@ -504,6 +588,9 @@ def book_note(book: dict) -> str:
         notes.append(f"Listed at {url}")
     else:
         notes.append("Not listed for sale")
+    epub = epub_path(book)
+    if epub:
+        notes.append(f"Free EPUB at /{epub}")
     slug = str(book["slug"]).strip()
     return f"- [{title}](/#{slug}): " + ". ".join(notes) + "."
 
@@ -520,7 +607,7 @@ def render_llms(books: list[dict]) -> str:
         "",
         "The year on a book is the year of original publication. The catalog does not record a publication date for the Thesauri Obliti edition, and this file does not invent one.",
         "",
-        "`books.json` is the catalog: titles, subtitles, authors, years, descriptions, and cover paths. An empty `amazon` string means the book is not listed for sale. There are no ISBNs.",
+        "`books.json` is the catalog: titles, subtitles, authors, years, descriptions, and cover paths. An empty `amazon` string means the book is not listed for sale. An `epub` path is a free file on this site, and it is not a sale. There are no ISBNs.",
         "",
         "## Catalog",
         "",
@@ -606,6 +693,7 @@ def verify(html: str, llms: str, books: list[dict]) -> None:
 
     soon = 0
     buys = 0
+    free = 0
     for book, article in zip(books, articles):
         title = str(book["title"]).strip()
         if f">{esc_text(title)}</a>" not in article:
@@ -657,17 +745,62 @@ def verify(html: str, llms: str, books: list[dict]) -> None:
                 raise SystemExit(f'{title}: the Swedish blurb is marked lang="en"')
         elif "In Swedish" in article:
             raise SystemExit(f"{title}: an In Swedish note was added in error")
-        if amazon_url(book):
+        has_buy = bool(amazon_url(book))
+        epub = epub_path(book)
+        if has_buy:
             if "Buy on Amazon" not in article:
                 raise SystemExit(f"{title}: missing the Amazon link")
+            if '<p class="soon">' in article:
+                raise SystemExit(f"{title}: a listed book should not say it is coming soon")
             buys += 1
         else:
+            if "amazon." in article.lower() or "Buy on Amazon" in article:
+                raise SystemExit(f"{title}: empty amazon was turned into a sale")
+        if epub:
+            filename = Path(epub).name
+            opener = (
+                f'<a class="buy download" href="{esc_attr(epub)}" '
+                f'download="{esc_attr(filename)}"'
+            )
+            if opener not in article or ">Download the EPUB</a>" not in article:
+                raise SystemExit(f"{title}: missing the free EPUB download")
+            if '<p class="soon">' in article:
+                raise SystemExit(f"{title}: a free EPUB replaces Coming soon")
+            form = re.search(
+                r'<form class="newsletter".*?</form>',
+                article,
+                flags=re.DOTALL,
+            )
+            if form is None:
+                raise SystemExit(f"{title}: missing the optional newsletter form")
+            form_html = form.group(0)
+            if epub in form_html or "Download the EPUB" in form_html:
+                raise SystemExit(f"{title}: the download must not sit inside the newsletter form")
+            if article.find(opener) > article.find(form_html):
+                raise SystemExit(f"{title}: the download should come before the newsletter form")
+            if f'action="{NEWSLETTER_ACTION}"' not in form_html or 'method="post"' not in form_html:
+                raise SystemExit(f"{title}: the newsletter form must POST to Buttondown")
+            if 'type="email"' not in form_html or 'name="email"' not in form_html:
+                raise SystemExit(f"{title}: the newsletter form needs an email field")
+            if not re.search(r"<input\b[^>]*\brequired\b", form_html):
+                raise SystemExit(f"{title}: the email field must be required")
+            if '<input type="hidden" value="1" name="embed">' not in form_html:
+                raise SystemExit(f"{title}: the newsletter form is missing the embed field")
+            if NEWSLETTER_NOTE not in form_html:
+                raise SystemExit(f"{title}: the newsletter note should say the list is optional")
+            if "fetch(" in form_html:
+                raise SystemExit(f"{title}: do not intercept the newsletter form")
+            if not has_buy:
+                free += 1
+        elif not has_buy:
             label = status_label(book)
             if f'<p class="soon">{label}</p>' not in article:
                 raise SystemExit(f"{title}: an empty amazon field must say {label}")
-            if "amazon." in article.lower() or "Buy on Amazon" in article:
-                raise SystemExit(f"{title}: empty amazon was turned into a sale")
+            if "newsletter" in article or "Download the EPUB" in article:
+                raise SystemExit(f"{title}: a download was added without an epub")
             soon += 1
+        elif "newsletter" in article or "Download the EPUB" in article:
+            raise SystemExit(f"{title}: a download was added without an epub")
     if "fetchpriority=\"high\"" not in articles[0]:
         raise SystemExit("The first cover should keep fetchpriority=\"high\"")
     if any("fetchpriority" in article for article in articles[1:]):
@@ -777,9 +910,10 @@ def verify(html: str, llms: str, books: list[dict]) -> None:
     org = next(node for node in graph if node.get("@id") == ORG_ID)
     if org.get("name") != "Thesauri Obliti":
         raise SystemExit("The organization name changed")
-    if "/books/" in llms or "/books/" in html.split("<!-- books-ld:end -->", 1)[-1]:
+    visible = html.split("<!-- books-ld:end -->", 1)[-1]
+    if "/books/" in without_epub_paths(llms) or "/books/" in without_epub_paths(visible):
         raise SystemExit("A per-book page was invented")
-    if "/books/" in llms:
+    if "/books/" in without_epub_paths(llms):
         raise SystemExit("llms.txt invents a per-book page")
     for book in books:
         if str(book["title"]).strip() not in llms:
@@ -792,6 +926,16 @@ def verify(html: str, llms: str, books: list[dict]) -> None:
         if not amazon_url(book) and "amazon" in llms.lower():
             # The word is allowed only inside the explanation of the empty field.
             pass
+        note_line = next(
+            (line for line in llms.splitlines() if line.startswith(f"- [{str(book['title']).strip()}](")),
+            "",
+        )
+        epub = epub_path(book)
+        if epub:
+            if f"Free EPUB at /{epub}" not in note_line:
+                raise SystemExit(f"{book['title']}: llms.txt is missing the free EPUB")
+        elif "Free EPUB" in note_line:
+            raise SystemExit(f"{book['title']}: llms.txt invents a free EPUB")
     if "books.json" not in llms:
         raise SystemExit("llms.txt does not point at books.json")
     if "/about/" not in llms:
@@ -815,12 +959,22 @@ def verify(html: str, llms: str, books: list[dict]) -> None:
             raise SystemExit(f"sitemap.xml is missing {loc}")
     if "/#" in sitemap or "/books/" in sitemap:
         raise SystemExit("sitemap.xml lists a hash URL or a per-book page")
-    if soon + buys != len(books):
-        raise SystemExit("Not every book has either Coming soon or a buy link")
+    if "fetch(" in html and "embed-subscribe" in html:
+        raise SystemExit("The newsletter form must not be submitted with fetch")
+    for script in re.findall(r"<script\b[^>]*>.*?</script>", html, flags=re.DOTALL | re.IGNORECASE):
+        if "buttondown" in script.lower() or "embed-subscribe" in script.lower():
+            raise SystemExit("The newsletter must be a normal form, not a script")
+    if soon + buys + free != len(books):
+        raise SystemExit("Not every book has Coming soon, a buy link, or a free EPUB")
 
 
 def amazon_url_any(books: list[dict]) -> bool:
     return any(amazon_url(book) for book in books)
+
+
+def without_epub_paths(text: str) -> str:
+    """A file under books/ is a download. Anything else there is a page."""
+    return re.sub(r"/books/[a-z0-9]+(?:-[a-z0-9]+)*\.epub", "", text)
 
 
 def show_diff(label: str, old: str, new: str) -> None:
