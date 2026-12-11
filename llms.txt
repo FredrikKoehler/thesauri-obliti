@@ -8,7 +8,7 @@ The catalog is the homepage. Books do not have separate pages. A link such as `/
 
 The year on a book is the year of original publication. The catalog does not record a publication date for the Thesauri Obliti edition, and this file does not invent one.
 
-`books.json` is the catalog: titles, subtitles, authors, years, descriptions, and cover paths. An empty `amazon` string means the book is not listed for sale. There are no ISBNs.
+`books.json` is the catalog: titles, subtitles, authors, years, descriptions, and cover paths. An empty `amazon` string means the book is not listed for sale. An `epub` path is a free file on this site, and it is not a sale. There are no ISBNs.
 
 ## Catalog
 
@@ -20,7 +20,7 @@ The year on a book is the year of original publication. The catalog does not rec
 
 Each link is a section of the homepage, not a separate document.
 
-- [After London](/#after-london): Richard Jefferies, 1885. Original title: After London; or, Wild England. English. Not listed for sale.
+- [After London](/#after-london): Richard Jefferies, 1885. Original title: After London; or, Wild England. English. Not listed for sale. Free EPUB at /books/after-london.epub.
 - [A Strange Manuscript](/#strange-manuscript): James De Mille, 1888. Original title: A Strange Manuscript Found in a Copper Cylinder. English. Not listed for sale.
 - [Lilith](/#lilith): George MacDonald, 1895. Original title: Lilith: A Romance. English. Not listed for sale.
 - [The Beetle](/#beetle): Richard Marsh, 1897. Original title: The Beetle: A Mystery. English. Not listed for sale.

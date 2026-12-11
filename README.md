@@ -46,8 +46,9 @@ magick original.png -resize 840x -strip -quality 78 images/my-book.webp
 | `coverWebp` | no | Path to the WebP. Browsers that understand it will use this and fall back to `cover`. |
 | `coverAlt` | no | A short description of the cover image. If you leave it out, the page uses “Cover of {title} by {author}”. |
 | `description` | yes | The blurb. See italics and paragraphs below. |
-| `upcoming` | no | Set to `true` for a title that is only announced. The card then shows **Forthcoming** instead of **Coming soon**. There is still no buy link, and the catalog still has no ISBN, price, or publication date for the edition. `year` stays the year of the original publication. Leave the field out for every other book. A Swedish Arcana edition also shows **In Swedish** on the card. |
-| `amazon` | yes | The full Amazon URL, starting with `https://`. Use `""` until the book is for sale. An empty URL is shown as **Coming soon**, or as **Forthcoming** when `upcoming` is true, not as a link. |
+| `upcoming` | no | Set to `true` for a title that is only announced. The card then shows **Forthcoming** instead of **Coming soon**. There is still no buy link, and the catalog still has no ISBN, price, or publication date for the edition. `year` stays the year of the original publication. Leave the field out for every other book. A Swedish Arcana edition also shows **In Swedish** on the card. An announced title has no `epub`. |
+| `epub` | no | Path to a free EPUB on this site, such as `books/after-london.epub`. The file name is the slug. The card shows a download button instead of **Coming soon**. The download is open. It is not behind the newsletter form. Leave the field out when there is no file. |
+| `amazon` | yes | The full Amazon URL, starting with `https://`. Use `""` until the book is for sale. An empty URL is shown as **Coming soon**, or as **Forthcoming** when `upcoming` is true, unless `epub` is set. Then the card offers the file instead. |
 
 Example:
 
@@ -70,6 +71,8 @@ Example:
 
 When the book has a product page, replace `amazon` with the real link, for example `"https://www.amazon.com/dp/XXXXXXXXXX"`. The card then shows a **Buy on Amazon** button instead of “Coming soon”.
 
+A free EPUB is not a product page. Set `epub` to the file’s path and commit the file with the catalog. The card then shows **Download the EPUB**, with the HTML `download` attribute, in the same style as **Buy on Amazon**. Under that button the page adds an optional newsletter form. The form posts to Buttondown in the ordinary way, so the confirmation page can run. It does not wrap the download, and the file can be taken without an address. Subscribers are offered a future e-book edition free at launch.
+
 Opening `https://thesauriobliti.com/#after-london` scrolls to that book. A fragment that matches no slug does not change the library.
 
 ### Italics and paragraphs
@@ -87,7 +90,7 @@ That is the same notation as the back-cover blurb. Do not put tags such as `<em>
 
 `llms.txt` is a short description of the imprint and the catalog, generated from `books.json`. The footer links to the About page and to `books.json`. The homepage head also points at `llms.txt`.
 
-The schema.org `Book` data is generated into the page from the same file. Each book names Thesauri Obliti as the publisher of this edition. The original year is recorded on the original work, not as the publication date of this edition. The catalog has no ISBNs. An empty `amazon` field is shown as **Coming soon**, or as **Forthcoming** when `upcoming` is set, and is not described as an offer for sale.
+The schema.org `Book` data is generated into the page from the same file. Each book names Thesauri Obliti as the publisher of this edition. The original year is recorded on the original work, not as the publication date of this edition. The catalog has no ISBNs. An empty `amazon` field is shown as **Coming soon**, or as **Forthcoming** when `upcoming` is set, and is not described as an offer for sale. A book with `epub` is still not a sale. `llms.txt` names the file.
 
 ## GitHub Pages
 
