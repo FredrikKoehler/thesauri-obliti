@@ -382,13 +382,23 @@ img {
 }
 
 /* The EPUB stays the filled button. The PDF is a text link beside it,
-   or under it when the row wraps. Neither file is inside the form. */
+   or under it when the row wraps. A short note under the controls says
+   what an EPUB is. Neither file is inside the form. */
 .downloads {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.7rem 1.05rem;
   margin-top: 1.45rem;
+}
+
+.download-note {
+  margin: 0.5rem 0 0;
+  max-width: 38rem;
+  font-size: 0.92rem;
+  font-style: italic;
+  line-height: 1.4;
+  color: var(--muted);
 }
 
 .downloads .buy {

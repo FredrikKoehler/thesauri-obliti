@@ -27,6 +27,14 @@ NEWSLETTER_NOTE = (
     "Entirely optional. The EPUB is free to download without an address. "
     "Subscribers receive a future e-book edition free at launch."
 )
+# Sits under the download controls. "e-book" matches the newsletter note.
+DOWNLOAD_NOTE = (
+    "EPUB is the open e-book format, readable in Apple Books, Kobo, "
+    "Kindle (via Send to Kindle), and most e-reader apps."
+)
+DOWNLOAD_NOTE_WITH_PDF = (
+    f"{DOWNLOAD_NOTE} PDF opens directly in any browser."
+)
 SLUG_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 AMAZON_RE = re.compile(r"^https?://", re.IGNORECASE)
 EPUB_RE = re.compile(r"^books/[a-z0-9]+(?:-[a-z0-9]+)*\.epub$")
@@ -435,6 +443,12 @@ def render_library(books: list[dict], page_ids: set[str]) -> str:
     return "\n".join(lines) + "\n"
 
 
+def download_note(book: dict) -> str:
+    if pdf_path(book):
+        return DOWNLOAD_NOTE_WITH_PDF
+    return DOWNLOAD_NOTE
+
+
 def render_download(book: dict, pad: int) -> list[str]:
     p = " " * pad
     i1 = " " * (pad + 2)
@@ -447,22 +461,26 @@ def render_download(book: dict, pad: int) -> list[str]:
         f'download="{esc_attr(filename)}" '
         f'aria-label="{esc_attr(label)}">Download the EPUB</a>'
     )
-    pdf = pdf_path(book)
-    if not pdf:
-        return [f"{p}{epub_link}"]
-    # No download attribute. A browser can open the PDF, and the reader can
-    # still save it from there. The link is not inside the newsletter form.
-    pdf_label = f"Read {title} as a free PDF" if title else "Read as PDF"
-    pdf_link = (
-        f'<a class="read-pdf" href="{esc_attr(pdf)}" '
-        f'aria-label="{esc_attr(pdf_label)}">or read as PDF</a>'
+    # English copy. A Swedish card marks it so the page language stays honest.
+    lang = ' lang="en"' if language(book) == "sv" else ""
+    note = (
+        f'{p}<p class="download-note"{lang}>'
+        f"{esc_text(download_note(book))}</p>"
     )
-    return [
-        f'{p}<div class="downloads">',
-        f"{i1}{epub_link}",
-        f"{i1}{pdf_link}",
-        f"{p}</div>",
-    ]
+    pdf = pdf_path(book)
+    lines = [f'{p}<div class="downloads">', f"{i1}{epub_link}"]
+    if pdf:
+        # No download attribute. A browser can open the PDF, and the reader can
+        # still save it from there. The link is not inside the newsletter form.
+        pdf_label = f"Read {title} as a free PDF" if title else "Read as PDF"
+        pdf_link = (
+            f'<a class="read-pdf" href="{esc_attr(pdf)}" '
+            f'aria-label="{esc_attr(pdf_label)}">or read as PDF</a>'
+        )
+        lines.append(f"{i1}{pdf_link}")
+    lines.append(f"{p}</div>")
+    lines.append(note)
+    return lines
 
 
 def render_newsletter(book: dict, pad: int) -> list[str]:
@@ -840,6 +858,25 @@ def verify(html: str, llms: str, books: list[dict]) -> None:
                     raise SystemExit(f"{title}: the EPUB download stays the primary link")
             elif "read-pdf" in article or "or read as PDF" in article:
                 raise SystemExit(f"{title}: a PDF link was added without a pdf")
+            note = download_note(book)
+            if language(book) == "sv":
+                note_markup = (
+                    f'<p class="download-note" lang="en">{esc_text(note)}</p>'
+                )
+            else:
+                note_markup = f'<p class="download-note">{esc_text(note)}</p>'
+            if note_markup not in article:
+                raise SystemExit(f"{title}: missing the note on how to open the download")
+            if "download-note" in form_html or note in form_html:
+                raise SystemExit(
+                    f"{title}: the format note must not sit inside the newsletter form"
+                )
+            if article.find(note_markup) < article.find(opener):
+                raise SystemExit(f"{title}: the format note should come after the EPUB link")
+            if article.find(note_markup) > article.find(form_html):
+                raise SystemExit(f"{title}: the format note should sit under the downloads")
+            if pdf and article.find(note_markup) < article.find(pdf_tag):
+                raise SystemExit(f"{title}: the format note should come after the PDF link")
             if f'action="{NEWSLETTER_ACTION}"' not in form_html or 'method="post"' not in form_html:
                 raise SystemExit(f"{title}: the newsletter form must POST to Buttondown")
             if 'type="email"' not in form_html or 'name="email"' not in form_html:
@@ -858,10 +895,20 @@ def verify(html: str, llms: str, books: list[dict]) -> None:
             label = status_label(book)
             if f'<p class="soon">{label}</p>' not in article:
                 raise SystemExit(f"{title}: an empty amazon field must say {label}")
-            if "newsletter" in article or "Download the EPUB" in article or "read-pdf" in article:
+            if (
+                "newsletter" in article
+                or "Download the EPUB" in article
+                or "read-pdf" in article
+                or "download-note" in article
+            ):
                 raise SystemExit(f"{title}: a download was added without an epub")
             soon += 1
-        elif "newsletter" in article or "Download the EPUB" in article or "read-pdf" in article:
+        elif (
+            "newsletter" in article
+            or "Download the EPUB" in article
+            or "read-pdf" in article
+            or "download-note" in article
+        ):
             raise SystemExit(f"{title}: a download was added without an epub")
     if "fetchpriority=\"high\"" not in articles[0]:
         raise SystemExit("The first cover should keep fetchpriority=\"high\"")
