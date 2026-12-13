@@ -149,6 +149,30 @@ img {
   outline-offset: 3px;
 }
 
+/* A quiet close under the hero: the origin line, then a muted link to About. */
+.intro .origin {
+  margin-top: 1.7rem;
+  text-wrap: balance;
+}
+
+.intro .story {
+  margin-top: 0.45rem;
+}
+
+.intro .story a {
+  font-style: italic;
+  font-size: 1.15rem;
+  line-height: 1.3;
+  color: var(--muted);
+  text-decoration-thickness: 1px;
+  white-space: nowrap;
+}
+
+.intro .story a:hover,
+.intro .story a:focus-visible {
+  color: var(--navy);
+}
+
 .library {
   max-width: 62rem;
   margin: 0 auto;
@@ -654,6 +678,14 @@ img {
 
   .intro p {
     font-size: 1.22rem;
+  }
+
+  .intro .origin {
+    margin-top: 1.35rem;
+  }
+
+  .intro .story a {
+    font-size: 1.12rem;
   }
 
   .library {

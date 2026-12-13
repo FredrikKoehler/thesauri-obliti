@@ -938,6 +938,10 @@ def verify(html: str, llms: str, books: list[dict]) -> None:
         raise SystemExit("The original landing intro was rewritten")
     if ">Explore Arcana</a>" not in html:
         raise SystemExit("The landing page is missing the Explore Arcana link")
+    if "Thesauri Obliti was born out of two strong drives: to explore and to preserve." not in html:
+        raise SystemExit("The landing page is missing the origin sentence")
+    if '<a href="about/">Read our story →</a>' not in html:
+        raise SystemExit("The landing page is missing the story link")
     if '<h3 class="part-heading">English</h3>' not in html or '<h3 class="part-heading">Swedish</h3>' not in html:
         raise SystemExit("Junior part headings are missing")
 
