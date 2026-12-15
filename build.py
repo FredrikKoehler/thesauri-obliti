@@ -45,11 +45,11 @@ REQUIRED = ("title", "slug", "author", "year", "cover", "description", "amazon")
 BANNED = ("isbn", "isbn13", "gtin", "gtin13", "price", "offers", "offer")
 PLATE_KEYS = ("image", "imageWebp", "imageAlt", "imageKind", "imageCount")
 PLATE_KINDS = {"ai", "original", "facsimile"}
-AI_MARK = '<sup><a href="#ai-note">*</a></sup>'
+AI_MARK = '<sup><a href="#ai-note">1</a></sup>'
 AI_NOTE = (
     '  <aside id="ai-note">\n'
-    '    <p lang="en">* These illustrations were generated with AI and edited by Thesauri Obliti.</p>\n'
-    '    <p lang="sv">* Dessa illustrationer har genererats med AI och redigerats av Thesauri Obliti.</p>\n'
+    '    <p lang="en"><sup>1</sup> These illustrations were generated with AI and edited by Thesauri Obliti.</p>\n'
+    '    <p lang="sv"><sup>1</sup> Dessa illustrationer har genererats med AI och redigerats av Thesauri Obliti.</p>\n'
     "  </aside>"
 )
 # Plates are already sized for the web. The build refuses a larger file
@@ -352,7 +352,7 @@ def image_count(book: dict) -> int:
 
 
 def plate_caption(book: dict, kind: str, count: int) -> tuple[str, bool]:
-    """The visible credit. AI plates also take the star that points at the note."""
+    """The visible credit. AI plates also take the note number that points at the note."""
     lang = language(book)
     if kind == "ai":
         title = str(book.get("imageTitle") or "").strip()
