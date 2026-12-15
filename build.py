@@ -48,8 +48,8 @@ PLATE_KINDS = {"ai", "original", "facsimile"}
 AI_MARK = '<sup><a href="#ai-note">*</a></sup>'
 AI_NOTE = (
     '  <aside id="ai-note">\n'
-    '    <p lang="en">These illustrations were generated with AI and edited by Thesauri Obliti.</p>\n'
-    '    <p lang="sv">Dessa illustrationer har genererats med AI och redigerats av Thesauri Obliti.</p>\n'
+    '    <p lang="en">* These illustrations were generated with AI and edited by Thesauri Obliti.</p>\n'
+    '    <p lang="sv">* Dessa illustrationer har genererats med AI och redigerats av Thesauri Obliti.</p>\n'
     "  </aside>"
 )
 # Plates are already sized for the web. The build refuses a larger file
