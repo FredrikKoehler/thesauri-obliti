@@ -14,6 +14,7 @@ from __future__ import annotations
 import difflib
 import json
 import re
+import struct
 import sys
 import zipfile
 from html import unescape
@@ -42,6 +43,11 @@ PDF_RE = re.compile(r"^books/[a-z0-9]+(?:-[a-z0-9]+)*\.pdf$")
 ITALIC_RE = re.compile(r"\*([^*]+)\*")
 REQUIRED = ("title", "slug", "author", "year", "cover", "description", "amazon")
 BANNED = ("isbn", "isbn13", "gtin", "gtin13", "price", "offers", "offer")
+PLATE_KEYS = ("image", "imageWebp", "imageAlt", "imageCaption", "imageKind")
+PLATE_KINDS = {"ai", "original", "facsimile"}
+# Plates are already sized for the web. The build refuses a larger file
+# rather than scaling one up.
+PLATE_MAX_EDGE = 1400
 
 
 def fail(book: dict, message: str) -> None:
@@ -240,6 +246,7 @@ def validate(books: list[dict]) -> None:
         if pdf and not epub:
             fail(book, "a pdf accompanies the epub")
         amazon_url(book)
+        plate_info(book)
 
 
 def esc_text(value: object) -> str:
@@ -262,6 +269,128 @@ def rich(text: str) -> str:
     if last < len(text):
         out.append(esc_text(text[last:]))
     return "".join(out)
+
+
+def strip_query(path: str) -> str:
+    return path.split("?", 1)[0]
+
+
+def versioned_plate_path(book: dict, value: str, suffix: str) -> str:
+    slug = str(book.get("slug") or "").strip()
+    prefix = f"images/plates/{slug}.{suffix}?v="
+    version = value[len(prefix):] if value.startswith(prefix) else ""
+    if not re.fullmatch(r"[1-9]\d*", version):
+        fail(book, f"plate {suffix} must be images/plates/{{slug}}.{suffix}?v=N")
+    return value
+
+
+def jpeg_size(book: dict, path: Path) -> tuple[int, int]:
+    data = path.read_bytes()
+    if not data.startswith(b"\xff\xd8"):
+        fail(book, f"{path.name} is not a JPEG")
+    i = 2
+    size = len(data)
+    while i + 8 < size:
+        if data[i] != 0xFF:
+            i += 1
+            continue
+        marker = data[i + 1]
+        if marker in (0xC0, 0xC1, 0xC2, 0xC3):
+            height, width = struct.unpack(">HH", data[i + 5 : i + 9])
+            return width, height
+        if marker in (0xD8, 0xD9) or marker == 0x01 or 0xD0 <= marker <= 0xD7:
+            i += 2
+            continue
+        seglen = int.from_bytes(data[i + 2 : i + 4], "big")
+        if seglen < 2:
+            break
+        i += 2 + seglen
+    fail(book, f"{path.name} is missing its pixel size")
+    raise AssertionError("unreachable")
+
+
+def webp_size(book: dict, path: Path) -> tuple[int, int]:
+    data = path.read_bytes()
+    if data[:4] != b"RIFF" or data[8:12] != b"WEBP":
+        fail(book, f"{path.name} is not a WebP")
+    i = 12
+    size = len(data)
+    while i + 8 <= size:
+        four = data[i : i + 4]
+        chunk = int.from_bytes(data[i + 4 : i + 8], "little")
+        payload = data[i + 8 : i + 8 + chunk]
+        if four == b"VP8X" and len(payload) >= 10:
+            width = int.from_bytes(payload[4:7], "little") + 1
+            height = int.from_bytes(payload[7:10], "little") + 1
+            return width, height
+        if four == b"VP8 " and len(payload) >= 10 and payload[3:6] == b"\x9d\x01\x2a":
+            width = int.from_bytes(payload[6:8], "little") & 0x3FFF
+            height = int.from_bytes(payload[8:10], "little") & 0x3FFF
+            return width, height
+        if four == b"VP8L" and len(payload) >= 5 and payload[0] == 0x2F:
+            b0, b1, b2, b3 = payload[1:5]
+            width = 1 + (((b1 & 0x3F) << 8) | b0)
+            height = 1 + (((b3 & 0x0F) << 10) | (b2 << 2) | ((b1 & 0xC0) >> 6))
+            return width, height
+        i += 8 + chunk + (chunk & 1)
+    fail(book, f"{path.name} is missing its pixel size")
+    raise AssertionError("unreachable")
+
+
+def plate_info(book: dict) -> dict | None:
+    """Optional illustration. All five fields arrive together, or not at all."""
+    present = [key for key in PLATE_KEYS if key in book]
+    if not present:
+        return None
+    if len(present) != len(PLATE_KEYS):
+        fail(
+            book,
+            "a plate needs image, imageWebp, imageAlt, imageCaption, and imageKind",
+        )
+    image = str(book.get("image") or "").strip()
+    webp = str(book.get("imageWebp") or "").strip()
+    alt = str(book.get("imageAlt") or "").strip()
+    caption = str(book.get("imageCaption") or "").strip()
+    kind = str(book.get("imageKind") or "").strip()
+    if not image or not webp or not alt or not caption:
+        fail(book, "plate image, imageWebp, imageAlt, and imageCaption must be set")
+    if kind not in PLATE_KINDS:
+        fail(book, "imageKind must be ai, original, or facsimile")
+    image = versioned_plate_path(book, image, "jpg")
+    webp = versioned_plate_path(book, webp, "webp")
+    jpg_file = ROOT / strip_query(image)
+    webp_file = ROOT / strip_query(webp)
+    if not jpg_file.is_file():
+        fail(book, f"{strip_query(image)} is missing")
+    if not webp_file.is_file():
+        fail(book, f"{strip_query(webp)} is missing")
+    width, height = jpeg_size(book, jpg_file)
+    web_width, web_height = webp_size(book, webp_file)
+    if (web_width, web_height) != (width, height):
+        fail(book, "plate WebP dimensions do not match the JPEG")
+    if max(width, height) > PLATE_MAX_EDGE or min(width, height) < 1:
+        fail(book, f"plate image must be at most {PLATE_MAX_EDGE} px on the long side")
+    return {
+        "image": image,
+        "webp": webp,
+        "alt": alt,
+        "caption": caption,
+        "kind": kind,
+        "width": width,
+        "height": height,
+    }
+
+
+def caption_lang_attr(book: dict, caption: str) -> str:
+    """English plate credits on a Swedish card are marked, like the other notes."""
+    if language(book) != "sv":
+        return ""
+    english = caption.startswith("Original illustration by ") or caption.startswith(
+        "Frontispiece "
+    )
+    if english or "This illustration was generated with AI" in caption:
+        return ' lang="en"'
+    return ""
 
 
 def cover_alt(book: dict) -> str:
@@ -373,6 +502,7 @@ def render_book(book: dict, pad: int, is_first: bool, heading: str) -> str:
         lines.append(f'{i2}<div class="blurb"{blurb_lang}>')
         lines.extend(paragraphs)
         lines.append(f"{i2}</div>")
+    lines.extend(render_plate(book, pad + 4))
     url = amazon_url(book)
     epub = epub_path(book)
     if url:
@@ -392,6 +522,32 @@ def render_book(book: dict, pad: int, is_first: bool, heading: str) -> str:
     lines.append(f"{i1}</div>")
     lines.append(f"{p}</article>")
     return "\n".join(lines)
+
+
+def render_plate(book: dict, pad: int) -> list[str]:
+    plate = plate_info(book)
+    if not plate:
+        return []
+    p = " " * pad
+    i1 = " " * (pad + 2)
+    i2 = " " * (pad + 4)
+    lang = caption_lang_attr(book, plate["caption"])
+    return [
+        (
+            f'{p}<figure class="plate" style="--plate-w: {plate["width"]}; '
+            f'--plate-h: {plate["height"]}">'
+        ),
+        f"{i1}<picture>",
+        f'{i2}<source type="image/webp" srcset="{esc_attr(plate["webp"])}">',
+        (
+            f'{i2}<img src="{esc_attr(plate["image"])}" alt="{esc_attr(plate["alt"])}" '
+            f'width="{plate["width"]}" height="{plate["height"]}" loading="lazy" '
+            f'decoding="async">'
+        ),
+        f"{i1}</picture>",
+        f'{i1}<figcaption{lang}>{esc_text(plate["caption"])}</figcaption>',
+        f"{p}</figure>",
+    ]
 
 
 def render_library(books: list[dict], page_ids: set[str]) -> str:
@@ -806,6 +962,48 @@ def verify(html: str, llms: str, books: list[dict]) -> None:
                 raise SystemExit(f'{title}: the Swedish blurb is marked lang="en"')
         elif "In Swedish" in article:
             raise SystemExit(f"{title}: an In Swedish note was added in error")
+        plate = plate_info(book)
+        if plate:
+            img_tag = (
+                f'<img src="{esc_attr(plate["image"])}" alt="{esc_attr(plate["alt"])}" '
+                f'width="{plate["width"]}" height="{plate["height"]}" loading="lazy" '
+                f'decoding="async">'
+            )
+            lang = caption_lang_attr(book, plate["caption"])
+            caption_tag = (
+                f'<figcaption{lang}>{esc_text(plate["caption"])}</figcaption>'
+            )
+            source_tag = (
+                f'<source type="image/webp" srcset="{esc_attr(plate["webp"])}">'
+            )
+            plate_open = (
+                f'<figure class="plate" style="--plate-w: {plate["width"]}; '
+                f'--plate-h: {plate["height"]}">'
+            )
+            plate_at = article.find(plate_open)
+            blurb_at = article.find('<div class="blurb"')
+            if plate_at < 0 or blurb_at < 0 or plate_at < blurb_at:
+                raise SystemExit(f"{title}: the plate should follow the blurb")
+            if source_tag not in article or img_tag not in article or caption_tag not in article:
+                raise SystemExit(f"{title}: the plate markup is missing or changed")
+            if "fetchpriority" in article[plate_at : article.find("</figure>", plate_at)]:
+                raise SystemExit(f"{title}: the plate should not take fetch priority")
+            action_at = min(
+                (
+                    pos
+                    for marker in (
+                        '<div class="downloads">',
+                        '<p class="soon">',
+                        '<a class="buy"',
+                    )
+                    if (pos := article.find(marker)) >= 0
+                ),
+                default=-1,
+            )
+            if action_at >= 0 and action_at < plate_at:
+                raise SystemExit(f"{title}: the plate should come before the links")
+        elif 'class="plate"' in article:
+            raise SystemExit(f"{title}: a plate was added without plate fields")
         has_buy = bool(amazon_url(book))
         epub = epub_path(book)
         if has_buy:
