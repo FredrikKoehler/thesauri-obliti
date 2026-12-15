@@ -43,8 +43,15 @@ PDF_RE = re.compile(r"^books/[a-z0-9]+(?:-[a-z0-9]+)*\.pdf$")
 ITALIC_RE = re.compile(r"\*([^*]+)\*")
 REQUIRED = ("title", "slug", "author", "year", "cover", "description", "amazon")
 BANNED = ("isbn", "isbn13", "gtin", "gtin13", "price", "offers", "offer")
-PLATE_KEYS = ("image", "imageWebp", "imageAlt", "imageCaption", "imageKind")
+PLATE_KEYS = ("image", "imageWebp", "imageAlt", "imageKind", "imageCount")
 PLATE_KINDS = {"ai", "original", "facsimile"}
+AI_MARK = '<sup><a href="#ai-note">*</a></sup>'
+AI_NOTE = (
+    '  <aside id="ai-note">\n'
+    '    <p lang="en">These illustrations were generated with AI and edited by Thesauri Obliti.</p>\n'
+    '    <p lang="sv">Dessa illustrationer har genererats med AI och redigerats av Thesauri Obliti.</p>\n'
+    "  </aside>"
+)
 # Plates are already sized for the web. The build refuses a larger file
 # rather than scaling one up.
 PLATE_MAX_EDGE = 1400
@@ -337,25 +344,77 @@ def webp_size(book: dict, path: Path) -> tuple[int, int]:
     raise AssertionError("unreachable")
 
 
+def image_count(book: dict) -> int:
+    count = book.get("imageCount")
+    if isinstance(count, bool) or not isinstance(count, int) or count < 1:
+        fail(book, "imageCount must be a positive integer")
+    return count
+
+
+def plate_caption(book: dict, kind: str, count: int) -> tuple[str, bool]:
+    """The visible credit. AI plates also take the star that points at the note."""
+    lang = language(book)
+    if kind == "ai":
+        title = str(book.get("imageTitle") or "").strip()
+        if not title:
+            fail(book, "an AI plate needs imageTitle")
+        if "imageCaption" in book:
+            fail(book, "an AI plate builds its caption; leave out imageCaption")
+        if lang == "sv":
+            planned = " planerade" if is_upcoming(book) else ""
+            text = f"En av {count}{planned} illustrationer i denna utgåva: {title}."
+        else:
+            text = f"One of {count} illustrations in this edition: {title}."
+        return text, True
+    if "imageTitle" in book:
+        fail(book, "imageTitle is only for an AI plate")
+    if kind == "original":
+        if "imageCaption" in book:
+            fail(book, "an original plate builds its caption; leave out imageCaption")
+        who = illustrator_name(book)
+        if not who:
+            fail(book, "an original plate needs an illustrator")
+        year = year_text(book)
+        if lang == "sv":
+            text = (
+                f"Originalteckning av {who}, {year}, rensad av Thesauri Obliti. "
+                f"En av {count} i denna utgåva."
+            )
+        else:
+            text = (
+                f"Original illustration by {who}, {year}, cleaned by Thesauri Obliti. "
+                f"One of {count} in this edition."
+            )
+        return text, False
+    credit = str(book.get("imageCaption") or "").strip()
+    if not credit:
+        fail(book, "a facsimile plate needs imageCaption")
+    if lang == "sv" and count == 1:
+        return f"Bokens enda illustration: {credit}", False
+    fail(book, "this facsimile caption pattern is not defined")
+    raise AssertionError("unreachable")
+
+
 def plate_info(book: dict) -> dict | None:
-    """Optional illustration. All five fields arrive together, or not at all."""
-    present = [key for key in PLATE_KEYS if key in book]
+    """Optional illustration. The core fields arrive together, or not at all."""
+    present = [key for key in (*PLATE_KEYS, "imageTitle", "imageCaption") if key in book]
     if not present:
         return None
-    if len(present) != len(PLATE_KEYS):
+    if any(key not in book for key in PLATE_KEYS):
         fail(
             book,
-            "a plate needs image, imageWebp, imageAlt, imageCaption, and imageKind",
+            "a plate needs image, imageWebp, imageAlt, imageKind, and imageCount",
         )
     image = str(book.get("image") or "").strip()
     webp = str(book.get("imageWebp") or "").strip()
     alt = str(book.get("imageAlt") or "").strip()
-    caption = str(book.get("imageCaption") or "").strip()
     kind = str(book.get("imageKind") or "").strip()
-    if not image or not webp or not alt or not caption:
-        fail(book, "plate image, imageWebp, imageAlt, and imageCaption must be set")
+    if not image or not webp or not alt:
+        fail(book, "plate image, imageWebp, and imageAlt must be set")
     if kind not in PLATE_KINDS:
         fail(book, "imageKind must be ai, original, or facsimile")
+    count = image_count(book)
+    caption, marker = plate_caption(book, kind, count)
     image = versioned_plate_path(book, image, "jpg")
     webp = versioned_plate_path(book, webp, "webp")
     jpg_file = ROOT / strip_query(image)
@@ -375,22 +434,12 @@ def plate_info(book: dict) -> dict | None:
         "webp": webp,
         "alt": alt,
         "caption": caption,
+        "marker": marker,
         "kind": kind,
+        "count": count,
         "width": width,
         "height": height,
     }
-
-
-def caption_lang_attr(book: dict, caption: str) -> str:
-    """English plate credits on a Swedish card are marked, like the other notes."""
-    if language(book) != "sv":
-        return ""
-    english = caption.startswith("Original illustration by ") or caption.startswith(
-        "Frontispiece "
-    )
-    if english or "This illustration was generated with AI" in caption:
-        return ' lang="en"'
-    return ""
 
 
 def cover_alt(book: dict) -> str:
@@ -531,7 +580,9 @@ def render_plate(book: dict, pad: int) -> list[str]:
     p = " " * pad
     i1 = " " * (pad + 2)
     i2 = " " * (pad + 4)
-    lang = caption_lang_attr(book, plate["caption"])
+    caption = esc_text(plate["caption"])
+    if plate["marker"]:
+        caption += AI_MARK
     return [
         (
             f'{p}<figure class="plate" style="--plate-w: {plate["width"]}; '
@@ -545,7 +596,7 @@ def render_plate(book: dict, pad: int) -> list[str]:
             f'decoding="async">'
         ),
         f"{i1}</picture>",
-        f'{i1}<figcaption{lang}>{esc_text(plate["caption"])}</figcaption>',
+        f"{i1}<figcaption>{caption}</figcaption>",
         f"{p}</figure>",
     ]
 
@@ -969,10 +1020,10 @@ def verify(html: str, llms: str, books: list[dict]) -> None:
                 f'width="{plate["width"]}" height="{plate["height"]}" loading="lazy" '
                 f'decoding="async">'
             )
-            lang = caption_lang_attr(book, plate["caption"])
-            caption_tag = (
-                f'<figcaption{lang}>{esc_text(plate["caption"])}</figcaption>'
-            )
+            caption = esc_text(plate["caption"])
+            if plate["marker"]:
+                caption += AI_MARK
+            caption_tag = f"<figcaption>{caption}</figcaption>"
             source_tag = (
                 f'<source type="image/webp" srcset="{esc_attr(plate["webp"])}">'
             )
@@ -1283,6 +1334,17 @@ def verify(html: str, llms: str, books: list[dict]) -> None:
             raise SystemExit("The newsletter must be a normal form, not a script")
     if soon + buys + free != len(books):
         raise SystemExit("Not every book has Coming soon, a buy link, or a free EPUB")
+    for article in articles:
+        if (
+            "generated with AI and edited by Thesauri Obliti" in article
+            or "har genererats med AI" in article
+        ):
+            raise SystemExit("the AI disclosure belongs in the note above the footer")
+    if any((plate_info(book) or {}).get("marker") for book in books):
+        if html.count(AI_NOTE) != 1 or html.count('id="ai-note"') != 1:
+            raise SystemExit("the AI note should appear once")
+        if "  </aside>\n  <footer class=\"site-footer\">" not in html:
+            raise SystemExit("the AI note should sit just above the footer")
 
 
 def amazon_url_any(books: list[dict]) -> bool:
