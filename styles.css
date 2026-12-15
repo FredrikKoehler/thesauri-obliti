@@ -411,6 +411,49 @@ img {
   color: var(--muted);
 }
 
+.book .plate figcaption sup {
+  font-size: 0.75em;
+  line-height: 0;
+}
+
+.book .plate figcaption sup a {
+  color: var(--navy);
+  text-decoration: none;
+}
+
+.book .plate figcaption sup a:hover,
+.book .plate figcaption sup a:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.book .plate figcaption sup a:focus-visible {
+  outline: 2px solid var(--navy);
+  outline-offset: 2px;
+}
+
+/* One disclosure for every AI plate. The star in a caption links here. */
+#ai-note {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 0 1.75rem 0.35rem;
+  text-align: center;
+  scroll-margin-top: 1.5rem;
+}
+
+#ai-note p {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 0.92rem;
+  font-style: italic;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+#ai-note p + p {
+  margin-top: 0.28rem;
+}
+
 .buy {
   display: inline-flex;
   align-items: center;
@@ -763,6 +806,14 @@ img {
 
   .blurb p {
     font-size: 1.15rem;
+  }
+
+  #ai-note {
+    padding: 0 1.25rem 0.3rem;
+  }
+
+  #ai-note p {
+    font-size: 0.86rem;
   }
 
   .site-footer {
