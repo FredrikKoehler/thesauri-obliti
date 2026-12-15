@@ -364,6 +364,53 @@ img {
   margin-bottom: 0;
 }
 
+/* An illustration under the blurb. It is an accent, not a second cover,
+   so it stays narrower than the text and gives up the cover's shadow.
+   The picture box uses the plate's real ratio, so the card does not jump
+   when the file arrives. --plate-max is the longest side we will show. */
+.book .plate {
+  --plate-max: 280px;
+  margin: 1.35rem 0 0;
+  max-width: 38rem;
+}
+
+.book .plate picture {
+  position: relative;
+  display: block;
+  width: min(100%, calc(var(--plate-max) * var(--plate-w) / var(--plate-h)));
+  aspect-ratio: var(--plate-w) / var(--plate-h);
+  max-width: 100%;
+  background: #e7e0d2;
+  box-shadow: 0 0 0 1px var(--rule);
+  line-height: 0;
+  overflow: hidden;
+}
+
+.book .plate img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  object-fit: contain;
+  object-position: center;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+}
+
+.book .plate figcaption {
+  margin: 0.45rem 0 0;
+  max-width: 38rem;
+  font-family: var(--serif);
+  font-size: 0.92rem;
+  font-style: italic;
+  font-weight: 400;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
 .buy {
   display: inline-flex;
   align-items: center;
@@ -700,6 +747,18 @@ img {
 
   .book figure {
     max-width: 16.5rem;
+  }
+
+  /* The cover stays the large image. The plate is a short accent so the
+     card does not grow by a full illustration. */
+  .book figure.plate {
+    --plate-max: 240px;
+    max-width: none;
+    margin-top: 1.05rem;
+  }
+
+  .book .plate figcaption {
+    font-size: 0.86rem;
   }
 
   .blurb p {
