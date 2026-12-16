@@ -205,6 +205,12 @@ img {
   scroll-margin-top: 1.5rem;
 }
 
+/* The first group sits under The Library. Later groups keep the gap
+   that separates them from the book above. */
+.books > .series:first-child {
+  margin-top: 0;
+}
+
 .series-heading {
   display: flex;
   align-items: center;
@@ -941,11 +947,19 @@ img {
   outline-offset: 3px;
 }
 
-/* 2. Headings without side rules; the star rule sits under them. */
+/* 2. Headings without side rules; the star rule sits under them.
+   The Library is the catalog title, in the display face and clearly
+   above the category headings (clamp 1.65rem–2.05rem). */
 .library > h2 {
   display: block;
-  margin: 0 0 1.05rem;
+  margin: 0 0 1.15rem;
   text-align: center;
+  font-family: var(--display);
+  font-weight: 500;
+  font-size: clamp(2.45rem, 4vw, 3.25rem);
+  line-height: 1.08;
+  letter-spacing: 0.012em;
+  text-transform: none;
 }
 
 .library > h2::before,

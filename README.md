@@ -17,7 +17,7 @@ Then visit `http://localhost:8000`. The catalog is in the HTML, so it is still t
 ## Add a book
 
 1. Export a cover about **800 pixels wide** (anywhere from 600 to 900 is fine), as both JPG and WebP, and put the files in `images/`. The painting on the current cover is `images/after-london.jpg` (1200×1855) and `images/after-london.webp`.
-2. Add an object to the array in `books.json`. The page lists books in that order. Books with the same `series` are grouped under that heading. A `part` adds a label inside the series, including when the part has only one book. Leave both out for the main list, which stays under The Library with no series name. Give the book a `slug` so it has a stable link.
+2. Add an object to the array in `books.json`. The page lists books in that order. Books with the same `series` are grouped under that heading. A `part` adds a label inside the series, including when the part has only one book. Leave both out for the main list. Those books are not a named series. The build still places them under the heading The Fantastic, beneath The Library, and the card does not show a series name. Give the book a `slug` so it has a stable link.
 3. Run `python3 build.py`. It rewrites the library in `index.html` and rewrites `llms.txt`. Do not edit those generated parts by hand. `python3 build.py --check` fails if they have drifted from `books.json`.
 4. Commit `books.json`, `index.html`, and `llms.txt`, and push to `main`. GitHub Pages will publish the change.
 
@@ -40,7 +40,7 @@ magick original.png -resize 840x -strip -quality 78 images/my-book.webp
 | `illustrator` | no | The illustrator, when the book contains their pictures. This is not the cover artist. It is recorded for schema.org and for `llms.txt`. It does not add a line to the card. |
 | `year` | yes | Year of first publication, as a number. This is the original year. It is not the date of the Thesauri Obliti edition. The build does not invent an edition date. |
 | `lang` | no | `en` (the default) or `sv`. A Swedish book is marked `lang="sv"` in the HTML, and `inLanguage` in the schema is `sv`. |
-| `series` | no | Series heading, exactly as it should read. Shown on the book card, and as the group heading when books that share it sit together. Current series are `Svenska samlingen`, `Thesauri Obliti Junior`, and `Arcana`. Leave it out for the main list. The heading is a link target, `/#svenska-samlingen`, `/#thesauri-obliti-junior`, `/#arcana`. |
+| `series` | no | Series heading, exactly as it should read. Shown on the book card, and as the group heading when books that share it sit together. Current series are `Svenska samlingen`, `Thesauri Obliti Junior`, and `Arcana`. Leave it out for the main list. The build gives that list the heading The Fantastic, and those cards do not show a series name. The headings are link targets: `/#the-fantastic`, `/#svenska-samlingen`, `/#thesauri-obliti-junior`, `/#arcana`. |
 | `part` | no | Part label inside a series, such as `English` or `Swedish`. Shown even when that part has one book. Leave it out when the series has no parts. |
 | `cover` | yes | Path to the JPG, relative to `index.html`, such as `images/my-book.jpg`. |
 | `coverWebp` | no | Path to the WebP. Browsers that understand it will use this and fall back to `cover`. |
