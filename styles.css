@@ -842,3 +842,295 @@ img {
     transition: none;
   }
 }
+
+
+/* ------------------------------------------------------------------
+   Proposal 2026-12-16. Contents, star rules, vignette, and the notes above the motto.
+   1. A short contents list after the intro.
+   2. One rule with a small star under each heading, instead of the
+      heading's side rules plus the first book's top border.
+   3. A muted gold taken from the frame line on the Arcana covers
+      (sampled #B09C6F on Kalilah and Den akta urkunden). Ornaments only;
+      it is too light for text on --paper.
+   4. Centered covers on narrow screens.
+   5. A closing vignette with the imprint's motto.
+   6. A 404 page and a vignette on About use the same pieces.
+   ------------------------------------------------------------------ */
+
+:root {
+  --gold: #B09C6F;
+  --star: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='84 8 32 40'%3E%3Cpath fill='%23B09C6F' d='M100 8 C102 20 105 24.5 116 28 C105 31.5 102 36 100 48 C98 36 95 31.5 84 28 C95 24.5 98 20 100 8 Z'/%3E%3C/svg%3E");
+}
+
+/* The rule-with-star, as a background so no markup is needed. */
+.rule-ornament,
+.books > .book:first-child::before,
+.series-heading + .book::before,
+.series-heading + .part::before,
+.about .strand::before {
+  background:
+    var(--star) center / 0.9rem 1.125rem no-repeat,
+    linear-gradient(var(--rule), var(--rule)) left center / calc(50% - 1.35rem) 1px no-repeat,
+    linear-gradient(var(--rule), var(--rule)) right center / calc(50% - 1.35rem) 1px no-repeat;
+}
+
+.rule-ornament {
+  height: 1rem;
+}
+
+/* 1. Contents */
+.contents {
+  max-width: 62rem;
+  margin: 0 auto;
+  padding: 0 1.75rem 3rem;
+}
+
+.contents > ol {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: start;
+  gap: 0 1.5rem;
+  margin: 0;
+  padding: 1.35rem 0 1.4rem;
+  list-style: none;
+  border-top: 1px solid var(--rule);
+  text-align: center;
+}
+
+.contents-label {
+  display: block;
+  width: fit-content;
+  margin: 0 auto;
+  font-family: var(--sans);
+  font-weight: 500;
+  font-size: 0.72rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--navy);
+  text-decoration: none;
+}
+
+.contents-titles {
+  margin: 0.55rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.contents-titles li {
+  margin: 0;
+  font-style: italic;
+  font-size: 1.02rem;
+  line-height: 1.4;
+}
+
+.contents-titles a {
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.contents a:hover,
+.contents a:focus-visible {
+  color: var(--navy);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+}
+
+.contents a:focus-visible {
+  outline: 2px solid var(--navy);
+  outline-offset: 3px;
+}
+
+/* 2. Headings without side rules; the star rule sits under them. */
+.library > h2 {
+  display: block;
+  margin: 0 0 1.05rem;
+  text-align: center;
+}
+
+.library > h2::before,
+.library > h2::after,
+.series-heading::before,
+.series-heading::after {
+  content: none;
+}
+
+.series-heading {
+  display: block;
+  margin: 0 0 1.05rem;
+}
+
+.books > .book:first-child,
+.series-heading + .book {
+  border-top: 0;
+}
+
+.series-heading + .part {
+  position: relative;
+  padding-top: 0.35rem;
+}
+
+.books > .book:first-child::before,
+.series-heading + .book::before,
+.series-heading + .part::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1rem;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+/* A linked first book keeps its navy marker line. */
+.books > .book:first-child:target,
+.books > .book:first-child.is-linked,
+.series-heading + .book:target,
+.series-heading + .book.is-linked {
+  box-shadow: inset 0 1px 0 var(--navy);
+}
+
+/* 5. Closing vignette and motto */
+.colophon {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 0.5rem 1.75rem 2.6rem;
+  text-align: center;
+}
+
+.vignette {
+  display: block;
+  width: 5rem;
+  height: auto;
+  margin: 0 auto;
+}
+
+.vignette .star {
+  fill: var(--gold);
+}
+
+.vignette .book {
+  stroke: var(--navy);
+}
+
+.motto {
+  max-width: 27rem;
+  margin: 1.1rem auto 0;
+  font-style: italic;
+  font-size: 1.14rem;
+  line-height: 1.5;
+  color: var(--navy-soft);
+  text-wrap: balance;
+}
+
+/* 6. 404 */
+.not-found {
+  max-width: 34rem;
+  margin: 0 auto;
+  padding: 1.85rem 1.5rem 4rem;
+  text-align: center;
+}
+
+.not-found h1 {
+  margin: 0 0 1rem;
+  font-family: var(--display);
+  font-weight: 500;
+  font-style: italic;
+  font-size: clamp(2.45rem, 5vw, 3.4rem);
+  line-height: 1.05;
+  color: var(--navy);
+  text-wrap: balance;
+}
+
+.not-found p {
+  margin: 0 auto;
+  font-size: 1.25rem;
+  line-height: 1.5;
+  text-wrap: balance;
+}
+
+.not-found .rule-ornament {
+  max-width: 14rem;
+  margin: 1.8rem auto 1.4rem;
+}
+
+.not-found .back a {
+  font-style: italic;
+  color: var(--navy);
+  text-underline-offset: 0.18em;
+}
+
+.not-found .back a:hover,
+.not-found .back a:focus-visible {
+  color: var(--navy-soft);
+}
+
+.not-found .back a:focus-visible {
+  outline: 2px solid var(--navy);
+  outline-offset: 3px;
+}
+
+/* 7. About: the strands get the star rule, and the page ends on the vignette. */
+.about .strand {
+  position: relative;
+  border-top: 0;
+}
+
+.about .strand::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1rem;
+  transform: translateY(-50%);
+}
+
+.about-vignette {
+  margin-top: 2.6rem;
+}
+
+.about-vignette .vignette {
+  width: 4rem;
+}
+
+@media (max-width: 720px) {
+  .contents {
+    padding: 0 1.25rem 2.4rem;
+  }
+
+  .contents > ol {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.3rem 1rem;
+  }
+
+  .contents-titles li {
+    font-size: 0.98rem;
+  }
+
+  /* 4. The cover is centered in the column. */
+  .book > figure:first-child {
+    margin-inline: auto;
+  }
+
+  .colophon {
+    padding: 0.25rem 1.25rem 2.2rem;
+  }
+
+  .motto {
+    font-size: 1.08rem;
+  }
+}
+
+/* Junior: ENGLISH sits under the star rule. Drop the first book's top border,
+   which otherwise draws a second line under ENGLISH. Later books in that
+   part keep the line between them. The Swedish part keeps its single line,
+   which separates the two language groups. */
+.series-heading + .part > .book:first-of-type {
+  border-top: 0;
+}
+
+/* Notes before the closing vignette, so the motto is the last words. */
+.library { padding-bottom: 2.1rem; }
+#ai-note { padding-bottom: 2.4rem; }
