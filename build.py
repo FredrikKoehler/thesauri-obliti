@@ -1224,15 +1224,17 @@ def verify(html: str, llms: str, books: list[dict]) -> None:
         raise SystemExit("Arcana should be a Swedish series with an anchor")
     if 'href="#arcana"' not in html:
         raise SystemExit("The landing page does not link to Arcana")
-    original_intro = (
-        "Older fantasy, science fiction, and gothic books that have slipped out of view, "
-        "brought back into print. Each volume is newly edited for readability, with a new "
-        "foreword and a new cover, and sold as print-on-demand."
+    landing_intro = (
+        "Older books that have slipped out of view, brought back into print: "
+        "fantasy, science fiction, and gothic fiction, Swedish speculative fiction, "
+        "children's books, and rare philosophical and esoteric works. Each volume "
+        "is newly edited for readability, with a new foreword and a new cover, "
+        "and sold as print-on-demand."
     )
-    if original_intro not in html:
-        raise SystemExit("The original landing intro was rewritten")
-    if ">Explore Arcana</a>" not in html:
-        raise SystemExit("The landing page is missing the Explore Arcana link")
+    if landing_intro not in html:
+        raise SystemExit("The landing intro was rewritten")
+    if "Explore Arcana" in html or "Our Arcana series brings back" in html:
+        raise SystemExit("The Arcana blurb was put back into the landing intro")
     if "Thesauri Obliti was born out of two strong drives: to explore and to preserve." not in html:
         raise SystemExit("The landing page is missing the origin sentence")
     if '<a href="about/">Read our story →</a>' not in html:
