@@ -124,7 +124,7 @@ def status_label(book: dict) -> str:
     """Unpublished titles have no buy link. They say Coming soon.
 
     An announced title uses the same line. The upcoming flag still keeps
-    the title off sale, and llms.txt still notes it as forthcoming.
+    the title off sale, and llms.txt notes it as coming soon.
     """
     # The flag is still checked. It no longer changes the word on the card.
     is_upcoming(book)
@@ -847,7 +847,7 @@ def book_note(book: dict) -> str:
     if part:
         notes.append(f"Part: {part}")
     if is_upcoming(book):
-        notes.append("Forthcoming")
+        notes.append("Coming soon")
     notes.append("Swedish" if language(book) == "sv" else "English")
     url = amazon_url(book)
     if url:
