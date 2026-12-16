@@ -55,6 +55,9 @@ AI_NOTE = (
 # Plates are already sized for the web. The build refuses a larger file
 # rather than scaling one up.
 PLATE_MAX_EDGE = 1400
+# The four books with no series name. A heading, not a series: the cards
+# stay free of an in-series line, and the JSON-LD name stays "The Library".
+MAIN_LIST_HEADING = "The Fantastic"
 
 
 def fail(book: dict, message: str) -> None:
@@ -613,10 +616,25 @@ def render_library(books: list[dict], page_ids: set[str]) -> str:
     seen_first = False
     for group in group_books(books):
         if not group["series"]:
+            # Same markup as a named series, so the star rule and the
+            # contents link have a heading to land on. The books themselves
+            # still have no series.
+            anchor = series_id(MAIN_LIST_HEADING)
+            if anchor in used or anchor in page_ids:
+                raise SystemExit(f"Series id {anchor} is already used on the page")
+            used.add(anchor)
+            lines.append(
+                f'        <section class="series" id="{esc_attr(anchor)}">'
+            )
+            lines.append(
+                '          <h2 class="series-heading"><span>'
+                f"{esc_text(MAIN_LIST_HEADING)}</span></h2>"
+            )
             for part in group["parts"]:
                 for book in part["books"]:
-                    lines.append(render_book(book, 8, not seen_first, "h3"))
+                    lines.append(render_book(book, 10, not seen_first, "h3"))
                     seen_first = True
+            lines.append("        </section>")
             continue
         members = [book for part in group["parts"] for book in part["books"]]
         swedish = all(language(book) == "sv" for book in members)
@@ -1165,6 +1183,33 @@ def verify(html: str, llms: str, books: list[dict]) -> None:
     if any("fetchpriority" in article for article in articles[1:]):
         raise SystemExit("Only the first cover should set fetchpriority")
 
+    fantastic = (
+        '<h2 class="series-heading"><span>'
+        f"{esc_text(MAIN_LIST_HEADING)}</span></h2>"
+    )
+    fantastic_id = series_id(MAIN_LIST_HEADING)
+    if fantastic not in html:
+        raise SystemExit("The Fantastic heading is missing")
+    fantastic_open = f'<section class="series" id="{fantastic_id}">'
+    if fantastic_open not in html:
+        raise SystemExit("The Fantastic is missing its anchor")
+    if (
+        f'<a class="contents-label" href="#{fantastic_id}">'
+        f"{esc_text(MAIN_LIST_HEADING)}</a>"
+    ) not in html:
+        raise SystemExit("The contents label The Fantastic should link to its heading")
+    fantastic_at = html.find(fantastic_open)
+    svenska_at = html.find('<section class="series" id="svenska-samlingen"')
+    after_at = html.find('id="after-london"')
+    beetle_at = html.find('id="beetle"')
+    if not (0 <= fantastic_at < after_at < beetle_at < svenska_at):
+        raise SystemExit(
+            "The Fantastic should wrap the English books and sit before Svenska samlingen"
+        )
+    if '<h2 id="library-heading">The Library</h2>' not in html:
+        raise SystemExit("The Library heading was renamed")
+    if '<a class="skip" href="#library">Skip to the library</a>' not in html:
+        raise SystemExit("Skip to the library was changed")
     if '<h2 class="series-heading"><span>Svenska samlingen</span></h2>' not in html:
         raise SystemExit("Svenska samlingen heading is missing")
     if '<section class="series" id="svenska-samlingen" lang="sv">' not in html:
