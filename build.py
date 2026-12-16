@@ -121,12 +121,13 @@ def is_upcoming(book: dict) -> bool:
 
 
 def status_label(book: dict) -> str:
-    """Unpublished titles have no buy link. Announced titles say Forthcoming.
+    """Unpublished titles have no buy link. They say Coming soon.
 
-    Every other unpublished book keeps the existing Coming soon line.
+    An announced title uses the same line. The upcoming flag still keeps
+    the title off sale, and llms.txt notes it as coming soon.
     """
-    if is_upcoming(book):
-        return "Forthcoming"
+    # The flag is still checked. It no longer changes the word on the card.
+    is_upcoming(book)
     return "Coming soon"
 
 
@@ -846,7 +847,7 @@ def book_note(book: dict) -> str:
     if part:
         notes.append(f"Part: {part}")
     if is_upcoming(book):
-        notes.append("Forthcoming")
+        notes.append("Coming soon")
     notes.append("Swedish" if language(book) == "sv" else "English")
     url = amazon_url(book)
     if url:
@@ -1339,12 +1340,34 @@ def verify(html: str, llms: str, books: list[dict]) -> None:
             "generated with AI and edited by Thesauri Obliti" in article
             or "har genererats med AI" in article
         ):
-            raise SystemExit("the AI disclosure belongs in the note above the footer")
+            raise SystemExit("the AI disclosure belongs in the note above the closing vignette")
+    if '<nav class="contents" aria-label="Contents">' not in html:
+        raise SystemExit("the contents list after the intro is missing")
     if any((plate_info(book) or {}).get("marker") for book in books):
         if html.count(AI_NOTE) != 1 or html.count('id="ai-note"') != 1:
             raise SystemExit("the AI note should appear once")
-        if "  </aside>\n  <footer class=\"site-footer\">" not in html:
-            raise SystemExit("the AI note should sit just above the footer")
+        # The note stays outside the catalog, above the vignette. build.py
+        # does not rewrite that region, and this check keeps the order:
+        # last book, the note, the vignette and motto, then the footer.
+        if f"{AI_NOTE}\n  <section class=\"colophon\" aria-label=\"Thesauri Obliti\">" not in html:
+            raise SystemExit("the AI note should sit just above the closing vignette")
+        if (
+            '<p class="motto">Thesauri Obliti is not about expensive luxury editions, '
+            "but accessible, carefully put-together editions of books you might otherwise "
+            "only come across in a small secondhand bookshop, on Project Gutenberg, "
+            "or in a generic print-on-demand wrapper.</p>\n"
+            "  </section>\n"
+            '  <footer class="site-footer">'
+        ) not in html:
+            raise SystemExit("the motto should sit just above the footer")
+    not_found_path = ROOT / "404.html"
+    if not not_found_path.is_file():
+        raise SystemExit("404.html is missing")
+    not_found = not_found_path.read_text(encoding="utf-8")
+    if 'name="robots" content="noindex"' not in not_found:
+        raise SystemExit("404.html must be noindex")
+    if 'href="/styles.css"' not in not_found or 'href="/#library"' not in not_found:
+        raise SystemExit("404.html must use absolute paths")
 
 
 def amazon_url_any(books: list[dict]) -> bool:
